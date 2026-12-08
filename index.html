@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3f4a1f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Kalistenika domowa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rzeczowy, jak instruktor — krótko, konkretnie.
+   IDEA: wojskowa karta ćwiczeń / rozkaz dzienny z minutnikiem.
+   PICTURE: duży minutnik sesji i lista stacji jak plan musztry.
+   COLOUR and TYPE: oliwka #3f4a1f, piasek #e9e2cc, sygnałowy pomarańcz #e2661b; Saira Stencil + Barlow.
+   LAYOUT: formularz w kolumnie, wyniki w zakładkach dni, minutnik u góry wyniku. */
+:root{color-scheme:light dark;--bg:light-dark(#efe9d6,#14170d);--card:light-dark(#fbf8ee,#1e2314);--ink:light-dark(#1d2210,#ece6d2);--mut:light-dark(#5b6146,#a9ab92);--ol:#3f4a1f;--ol2:light-dark(#5a6a2c,#8da150);--acc:#e2661b;--line:light-dark(#d6cdb0,#343b22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.mut{color:var(--mut);font-size:14px}
+button,input,select{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--ol);color:#f2ecd6;padding-bottom:28px}
+.hero h1{font-family:"Saira Stencil One",sans-serif;font-weight:400;font-size:clamp(34px,6vw,52px);letter-spacing:.5px}
+.hero p{max-width:62ch;margin:0;color:#d9d3bb}
+.stripe{height:10px;background:repeating-linear-gradient(135deg,var(--acc) 0 14px,#2b3315 14px 28px)}
+</style>
+<header class="band hero"><div class="wrap">
+<h1>Kalistenika domowa · 15 min</h1>
+<p>Wybierz sylwetkę i termin, wpisz swoje dane, a aplikacja ułoży plan tygodnia i sesje na bazie wojskowych drilli (rozgrzewka, ćwiczenia kondycyjne, „4 na core”, wyciszenie) — z minutnikiem, wodą i porą treningu względem posiłków.</p>
+</div></header>
+<div class="stripe"></div>
+
+<style>
+fieldset.wide{grid-column:1/-1}.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:600px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pc input{position:absolute;opacity:0}.pv{display:grid;justify-items:center;text-align:center;gap:2px;padding:10px 6px;border:2px solid var(--line);border-radius:12px;cursor:pointer;min-height:44px;height:100%}.pv svg{width:46px;height:92px;fill:var(--ol2);color:var(--ol2)}.pv b{font-size:15px;line-height:1.2}.pv small{font-size:13px;color:var(--mut);line-height:1.3}.pc input:checked+.pv{border-color:var(--acc);background:var(--card);box-shadow:0 0 0 2px var(--acc)}.pc input:focus-visible+.pv{outline:3px solid var(--acc);outline-offset:2px}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;display:grid;gap:10px;background:var(--card)}
+legend{font-family:"Barlow Condensed";font-weight:700;font-size:18px;padding:0 6px;color:var(--ol2)}
+label{display:grid;gap:3px;font-size:14px;font-weight:600}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400}.chk input{width:22px;min-height:22px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:46px;padding:10px 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+.btn.sec{background:var(--ol2)}
+</style>
+<section class="band"><div class="wrap">
+<h2 style="font-size:30px">Twoje dane</h2>
+<form id="f">
+<fieldset class="wide"><legend>Cel: sylwetka i termin</legend>
+<div class="pick" role="radiogroup" aria-label="Docelowa sylwetka"><label class="pc"><input type="radio" name="phyR" value="zdr"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M17 26 L43 26 L43 64 L45 74 L15 74 L17 64 Z"/><path d="M19 28 L13 66 M41 28 L47 66" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M16 72 L24 116 M44 72 L36 116" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg><b>Zdrowa, zadbana</b><small>mniej brzucha, bez wielkich mięśni</small></span></label><label class="pc"><input type="radio" name="phyR" value="zol"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M15 26 L45 26 L41 64 L43 74 L17 74 L19 64 Z"/><path d="M17 28 L11 66 M43 28 L49 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M18 72 L24 116 M42 72 L36 116" stroke="currentColor" stroke-width="9" stroke-linecap="round" fill="none"/></svg><b>Wysportowana jak żołnierz</b><small>sprawna, szczupła, silna</small></span></label><label class="pc"><input type="radio" name="phyR" value="atl"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M13 26 L47 26 L41 64 L43 74 L17 74 L19 64 Z"/><path d="M15 28 L9 66 M45 28 L51 66" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M18 72 L24 116 M42 72 L36 116" stroke="currentColor" stroke-width="11" stroke-linecap="round" fill="none"/></svg><b>Atletyczna, umięśniona</b><small>szerokie barki, wyraźne mięśnie</small></span></label><label class="pc"><input type="radio" name="phyR" value="rze"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M14 26 L46 26 L39.5 64 L41.5 74 L18.5 74 L20.5 64 Z"/><path d="M16 28 L10 66 M44 28 L50 66" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M19.5 72 L24 116 M40.5 72 L36 116" stroke="currentColor" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M27 46h6M27 52h6M27 58h6M30 42v20" stroke="var(--card)" stroke-width="1.4" fill="none"/></svg><b>Wyrzeźbiona</b><small>widoczny „kaloryfer”, mało tłuszczu</small></span></label></div><input type="hidden" id="phy" value="zol">
+<div class="row3"><label>Obwód pasa (cm)<input id="waist" type="number" min="50" max="180" value="98"></label>
+<label>Start planu<input id="sd" type="date"></label>
+<label>Cel osiągnąć do<input id="td" type="date"></label></div>
+<p class="mut" style="margin:0">Pas mierz na wysokości górnej krawędzi kości biodrowej, na wydechu. Z niego aplikacja szacuje obecny poziom tłuszczu.</p>
+</fieldset>
+<fieldset><legend>Ciało</legend>
+<label>Płeć<select id="sex"><option value="m">Mężczyzna</option><option value="k">Kobieta</option></select></label>
+<div class="row2"><label>Wiek<input id="age" type="number" min="16" max="90" value="38"></label>
+<label>Wzrost (cm)<input id="h" type="number" min="130" max="220" value="180"></label></div>
+<label>Waga (kg)<input id="w" type="number" min="40" max="200" value="88"></label>
+</fieldset>
+<fieldset><legend>Test sprawności</legend>
+<label>Max pompek bez przerwy<input id="pu" type="number" min="0" max="150" value="15"></label>
+<label>Deska (plank), sekundy<input id="pl" type="number" min="0" max="600" value="60"></label>
+<label>Max podciągnięć (0 jeśli brak drążka)<input id="pull" type="number" min="0" max="60" value="2"></label>
+<label class="chk"><input id="bar" type="checkbox" checked> Mam drążek</label>
+</fieldset>
+<fieldset><legend>Tryb życia</legend>
+<label>Praca<select id="job">
+<option value="sit">Siedząca (biuro, kierowca)</option>
+<option value="stand">Stojąca / dużo chodzenia</option>
+<option value="mix">Mieszana, w ruchu, w terenie</option>
+<option value="phys">Ciężka fizyczna</option>
+<option value="shift">Zmianowa / nocki</option></select></label>
+<div class="row2"><label>Czas sesji (min)<select id="T"><option>10</option><option selected>15</option><option>20</option><option>25</option><option>30</option></select></label>
+<label>Dni / tydz.<select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label></div>
+</fieldset>
+
+<fieldset><legend>Posiłki i pora</legend>
+<div class="row2"><label>Śniadanie<input id="m1" type="time" value="07:00"></label>
+<label>Obiad<input id="m2" type="time" value="14:00"></label></div>
+<div class="row2"><label>Kolacja<input id="m3" type="time" value="19:00"></label>
+<label>Trening o<input id="tt" type="time" value="17:30"></label></div>
+<label>Pora roku<select id="seas"><option value="0">Chłodno</option><option value="1">Ciepło / lato</option></select></label>
+</fieldset>
+<fieldset><legend>Ograniczenia</legend>
+<label class="chk"><input id="kn" type="checkbox"> Bolą kolana</label>
+<label class="chk"><input id="lb" type="checkbox"> Dolny odcinek kręgosłupa</label>
+<label class="chk"><input id="sh" type="checkbox"> Barki</label>
+<p class="mut" style="margin:0">Choroby serca, nadciśnienie, cukrzyca, świeże urazy — przed startem pogadaj z lekarzem.</p>
+</fieldset>
+<div class="go"><button class="btn" type="submit">Ułóż plan</button><span class="mut" id="saved"></span></div>
+</form>
+</div></section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.res{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.st b{display:block;font-family:"Barlow Condensed";font-size:clamp(26px,4vw,34px);line-height:1;color:var(--ol2)}
+.st span{font-size:13px;color:var(--mut)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.tab{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.tab[aria-selected=true]{background:var(--ol);color:#f2ecd6;border-color:var(--ol)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px}
+.wd{text-align:center;border-radius:8px;padding:6px 2px;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.wd b{display:block;font-size:15px}.wd.on{background:var(--ol2);color:#fff;border-color:transparent}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:9px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.steps li.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.steps li.done{opacity:.5}
+.steps .t{font-family:"Barlow Condensed";font-weight:700;font-size:20px;text-align:right;white-space:nowrap}
+.steps .k{font-size:12px;font-weight:700;color:var(--acc)}
+.steps .h{font-size:14px;color:var(--mut)}
+.timer{background:var(--ol);color:#f2ecd6;border-radius:16px;padding:18px;position:sticky;top:10px}
+@media(max-width:820px){.timer{position:static}}
+.clock{font-family:"Saira Stencil One";font-size:clamp(64px,14vw,104px);line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.now{text-align:center;font-family:"Barlow Condensed";font-size:24px;font-weight:700;min-height:1.2em}
+.next{text-align:center;color:#cfc8ad;font-size:14px;min-height:1.4em}
+.bar{height:8px;background:#2b3315;border-radius:6px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.ctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.vid{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:4px;padding:4px 12px;border-radius:8px;background:var(--acc);color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.vid:focus-visible{outline:3px solid var(--ink)}.nowv{text-align:center;min-height:40px}
+.tip{margin:0;padding-left:18px}.tip li{margin:4px 0}
+.phb{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 4px;position:relative}.phb i{display:block;height:100%}.phb .mk{position:absolute;top:-3px;width:3px;height:18px;background:var(--ink)}.ok{color:var(--ol2)}.bad{color:var(--acc)}
+.scroll{overflow-x:auto}#term table,#check table{width:100%;border-collapse:collapse;font-size:14px}#term th,#term td,#check th,#check td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}#check td:last-child{white-space:nowrap;font-weight:700}
+.warn{border-left:4px solid var(--acc);padding:8px 12px;background:var(--card);border-radius:6px;margin:8px 0}
+</style>
+<section class="band" id="out" hidden style="padding-top:0"><div class="wrap">
+<h2 style="font-size:32px">Twój plan</h2>
+<div class="card" id="term" style="margin-bottom:16px"></div>
+<div class="stats" id="stats"></div>
+<div class="week" id="week"></div>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="res">
+<div><p class="mut" id="sumary" style="margin-top:0"></p><p class="mut" style="margin-top:-6px">„Zobacz jak” otwiera filmy instruktażowe na YouTube. Wybieraj kanały trenerów i fizjoterapeutów.</p><ol class="steps" id="steps"></ol></div>
+<div><div class="timer">
+<div class="now" id="now">Gotowy?</div>
+<div class="nowv" id="nowv"></div>
+<div class="clock" id="clock">00:00</div>
+<div class="next" id="next"></div>
+<div class="bar"><i id="prog"></i></div>
+<div class="ctl"><button class="btn" id="start" type="button">Start</button><button class="btn sec" id="skip" type="button">Dalej</button><button class="btn sec" id="reset" type="button">Od nowa</button></div>
+</div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Czy plan spełnia zalecenia</h3><div id="check" class="scroll"></div></div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Woda</h3><div id="water"></div></div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Posiłki a trening</h3><div id="meals"></div></div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Progresja</h3><div id="progr"></div></div>
+</div></div>
+</div></section>
+
+<style>.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.crit .card h3{font-size:19px;color:var(--ol2)}.crit p{margin:0;font-size:15px}</style>
+<style>
+.fhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.fhead b{font-family:"Barlow Condensed";font-size:22px;min-width:9em;text-align:center}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}@media(max-width:820px){.fgrid{grid-template-columns:1fr}}
+.left{font-family:"Saira Stencil One",sans-serif;font-size:clamp(52px,12vw,84px);line-height:1;color:var(--ol2)}.left.over{color:var(--acc)}
+.kbar{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0}.kbar i{display:block;height:100%;background:var(--ol2)}.kbar i.over{background:var(--acc)}
+.kr{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:3px 0;border-bottom:1px dashed var(--line)}.kr b{white-space:nowrap}
+.fbtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.fbtns .btn{display:inline-flex;align-items:center}
+.ftab{width:100%;border-collapse:collapse;font-size:14px}.ftab td{padding:4px 3px;border-bottom:1px solid var(--line)}.ftab input{min-height:40px;padding:4px 6px}.ftab td:nth-child(2),.ftab td:nth-child(3){width:5.2em}
+#phImg{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:6px 0}
+.mg h4{font-family:"Barlow Condensed";font-size:19px;margin:14px 0 4px;color:var(--ol2)}
+.fi{display:grid;grid-template-columns:1fr auto 44px;gap:8px;align-items:center;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.fi small{color:var(--mut)}.fi b{white-space:nowrap}.del{min-height:44px;border:0;background:transparent;color:var(--mut);font-size:20px;cursor:pointer}
+.w7{display:grid;grid-template-columns:4.5em 1fr 5.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.w7 .kbar{margin:0;height:10px}.w7 span:last-child{text-align:right;white-space:nowrap}
+.hid{display:none!important}
+</style>
+<section class="band" id="food" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2 style="font-size:32px">Kalorie i jedzenie</h2>
+<div class="fhead"><button type="button" class="tab" id="dPrev" aria-label="Poprzedni dzień">◀</button><b id="dLbl"></b><button type="button" class="tab" id="dNext" aria-label="Następny dzień">▶</button><button type="button" class="tab" id="dToday">Dziś</button></div>
+<div class="fgrid">
+<div class="card">
+<div class="left" id="kLeft">0</div><div class="mut" id="kLeftL">kcal zostało na dziś</div>
+<div class="kbar"><i id="kBar"></i></div>
+<div class="kr"><span>Cel na dzień</span><b id="kTgt"></b></div>
+<div class="kr"><span>Zjedzone</span><b id="kEat"></b></div>
+<div class="kr"><span>Białko</span><b id="kPro"></b></div>
+<p class="mut" id="kInfo" style="margin:8px 0 0"></p>
+</div>
+<div class="card">
+<div class="fbtns">
+<label class="btn hid" id="phBtn" for="phIn">Zdjęcie posiłku</label><input type="file" id="phIn" accept="image/*" capture="environment" class="hid">
+<button type="button" class="btn sec" id="manBtn">Dodaj ręcznie</button>
+</div>
+<p class="mut" id="phNote" style="margin:0 0 8px">Liczenie ze zdjęcia działa w wersji w aplikacji Claude. Tutaj dodajesz posiłki ręcznie.</p>
+<div id="phBox" class="hid">
+<img id="phImg" alt="Zdjęcie posiłku">
+<label>Dopisek (opcjonalnie)<input id="phTxt" placeholder="np. duża porcja, smażone na oleju, bez sosu"></label>
+<div class="fbtns" style="margin-top:8px"><button type="button" class="btn" id="phGo">Policz kalorie</button><button type="button" class="btn sec" id="phX">Anuluj</button></div>
+<p id="phSt" class="mut" style="margin:4px 0"></p>
+<div id="phRes"></div>
+</div>
+<div id="manBox" class="hid">
+<label>Co zjadłeś<input id="mName" placeholder="np. jajecznica z 3 jaj"></label>
+<div class="row3" style="margin-top:6px"><label>Kalorie (kcal)<input id="mK" type="number" min="0" max="5000" inputmode="numeric"></label><label>Białko (g)<input id="mP" type="number" min="0" max="300" inputmode="numeric"></label><label>Posiłek<select id="mMeal"></select></label></div>
+<div class="fbtns" style="margin-top:8px"><button type="button" class="btn" id="mAdd">Dodaj</button></div>
+</div>
+</div>
+</div>
+<div class="mg" id="fList"></div>
+<h3 style="font-size:24px;margin-top:20px">Ostatnie 7 dni</h3>
+<div id="w7"></div>
+<p class="mut" id="fStore" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2 style="font-size:30px">Co biorą pod uwagę dobre plany treningowe</h2>
+<div class="crit">
+<div class="card"><h3>Poziom wyjściowy</h3><p>Test na start (pompki, deska, podciąganie) decyduje o wersji ćwiczeń i stosunku pracy do odpoczynku. Powtarzaj go co 4 tygodnie.</p></div>
+<div class="card"><h3>Wiek</h3><p>Po 40-tce dłuższa rozgrzewka i mniej skoków, po 55 — ćwiczenia bez wyskoków i krótsze serie robocze.</p></div>
+<div class="card"><h3>Wzrost i waga (BMI)</h3><p>Przy większej masie ciała ćwiczenia niskoudarowe (bez podskoków), łatwiejsze warianty pompek, więcej marszu.</p></div>
+<div class="card"><h3>Cel</h3><p>Siła — mniej powtórzeń, trudniejsze warianty. Redukcja i wytrzymałość — obwody z krótszymi przerwami.</p></div>
+<div class="card"><h3>Czas i częstotliwość</h3><p>Realny grafik wygrywa z ambitnym. Dla większości wystarczą 3–4 sesje w tygodniu z dniem przerwy między mocniejszymi.</p></div>
+<div class="card"><h3>Tryb pracy</h3><p>Siedząca — więcej pleców, bioder i mobilności. Fizyczna — mniejsza objętość, więcej regeneracji. Zmianowa — trening przed zmianą, nie po nocce.</p></div>
+<div class="card"><h3>Posiłki</h3><p>Nie ćwicz tuż po dużym posiłku: 2–3 h po obiedzie albo 30–60 min po lekkiej przekąsce. Po treningu posiłek z białkiem w ciągu ~2 h.</p></div>
+<div class="card"><h3>Nawodnienie</h3><p>Baza ok. 30 ml na kg masy ciała, plus ok. 15 ml/kg na godzinę wysiłku, więcej w upał i przy pracy fizycznej.</p></div>
+<div class="card"><h3>Zdrowie i urazy</h3><p>Bóle kolan, kręgosłupa, barków zmieniają dobór ćwiczeń. Choroby przewlekłe — najpierw lekarz.</p></div>
+</div>
+<h3 style="font-size:24px;margin-top:24px">Na czym opiera się plan</h3>
+<ul class="tip" style="max-width:75ch">
+<li><b>Ile ruchu:</b> WHO 2020 — min. 2 dni ćwiczeń siłowych i 150–300 min umiarkowanego (lub 75–150 min intensywnego) ruchu tygodniowo. <a href="https://www.ncbi.nlm.nih.gov/books/NBK566048/">WHO</a></li>
+<li><b>Liczba serii na mięśnie:</b> metaanaliza Schoenfelda i in. (2017) — więcej serii w tygodniu daje większy przyrost, lepsze wyniki przy 10+ seriach na partię. <a href="https://pubmed.ncbi.nlm.nih.gov/27433992/">PubMed</a></li>
+<li><b>Pompki budują mięśnie:</b> pompki dały podobny przyrost mięśni i siły jak wyciskanie na ławce przy podobnym obciążeniu (Kikuchi i Nakazato, 2017). <a href="https://pubmed.ncbi.nlm.nih.gov/29541130/">PubMed</a></li>
+<li><b>Białko:</b> ISSN — 1,4–2,0 g/kg dziennie dla osób trenujących. <a href="https://pubmed.ncbi.nlm.nih.gov/28642676/">PubMed</a></li>
+<li><b>Chudnięcie:</b> przegląd Cochrane — sam trening daje mały spadek wagi, z dietą większy; interwały i spokojne cardio dają podobny spadek tłuszczu. <a href="https://pubmed.ncbi.nlm.nih.gov/17054187/">Cochrane</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/30765340/">metaanaliza HIIT</a></li>
+<li><b>Tempo chudnięcia:</b> NHS i NICE — 0,5–1 kg tygodniowo, deficyt ok. 500–600 kcal dziennie. <a href="https://www.nhs.uk/conditions/obesity/treatment">NHS</a></li>
+<li><b>Poziom tłuszczu z obwodu pasa:</b> wzór RFM (Woolcott i Bergman, 2018), dokładniejszy od BMI. <a href="https://pubmed.ncbi.nlm.nih.gov/30030479/">PubMed</a></li>
+<li><b>Zakresy tłuszczu dla sylwetek:</b> tabela American Council on Exercise (sportowcy, „fitness”, przeciętnie).</li>
+<li><b>Przyrost mięśni:</b> u początkujących ok. 1–1,5 kg beztłuszczowej masy w 8 tygodni (Franco i in., 2021). <a href="https://pubmed.ncbi.nlm.nih.gov/31009427/">PubMed</a></li>
+<li><b>Kalorie:</b> podstawowa przemiana liczona wzorem Mifflin-St Jeor (1990), standardem w dietetyce; 1 kg tłuszczu ≈ 7700 kcal; deficyt 300–750 kcal (NHS zaleca ok. 500–600 kcal dla 0,5–1 kg/tydz.). <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/">PubMed</a></li>
+<li><b>Woda:</b> 30 ml/kg + 15 ml/kg na godzinę wysiłku — jak w kalkulatorze mojeIKP. <a href="https://pacjent.gov.pl/print/pdf/node/4386">pacjent.gov.pl</a></li>
+<li><b>Budowa sesji:</b> armia USA, FM 7-22 (rozgrzewka → ćwiczenia → wyciszenie). <a href="https://armyrotc.siu.edu/_common/documents/fm-7-22.pdf">FM 7-22</a></li>
+</ul>
+<p class="mut" style="max-width:75ch"><b>Ustalone przeze mnie, nie wprost z badań:</b> współczynniki aktywności dla rodzajów pracy, ok. 7 kcal/min treningu, nadwyżka +250 kcal przy budowie mięśni, kalorie ze zdjęcia (szacunek Claude, zawsze do sprawdzenia), przypisanie sylwetek do zakresów tłuszczu i przyrostu mięśni, tempo przyrostu mięśni wg poziomu, podział na fazy (wdrożenie do 3 tygodni, ok. 30% docisk), progi poziomu w teście, dokładne sekundy pracy i przerwy, ograniczenie skoków po 55. roku życia lub przy BMI 30+, próg 25 powtórzeń do zmiany wariantu. To rozsądne punkty startowe — jeśli seria jest za łatwa albo za ciężka, zmień wariant.</p>
+<p class="mut">Struktura sesji wzorowana na armijnym programie PRT (FM 7-22): przygotowanie → aktywność → wyciszenie. To ogólne zalecenia, nie porada medyczna.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['sex','age','h','w','pu','pl','pull','bar','job','phy','waist','sd','td','T','days','m1','m2','m3','tt','seas','kn','lb','sh'];
+const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:e.value};
+try{const s=JSON.parse(localStorage.getItem('kw15v3')||'null');if(s)F.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}
+
+const pad=n=>String(n).padStart(2,'0'),iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+{const t=new Date();if(!$('sd').value)$('sd').value=iso(t);if(!$('td').value){const u=new Date(t);u.setDate(u.getDate()+84);$('td').value=iso(u)}}
+document.querySelectorAll('[name=phyR]').forEach(r=>{r.checked=r.value===$('phy').value;r.addEventListener('change',()=>{$('phy').value=r.value})});
+// biblioteka ćwiczeń: [nazwa, opis]
+const X={
+ bend:['Skłon i sięganie (bend and reach)','Szeroki rozkrok, skłon z rękami między nogami, potem wyprost i wyciągnięcie rąk w górę.'],
+ rlunge:['Wykrok w tył','Na zmianę nogi, kolano tylnej nogi prawie do ziemi, tułów prosto.'],
+ jack:['Pajacyki (high jumper)','Lekkie podskoki z wymachem rąk, miękkie lądowanie.'],
+ march:['Marsz w miejscu z wysokim kolanem','Wersja bez skoków — rytmicznie, praca rąk.'],
+ rower:['Wiosłowanie leżąc (rower)','Leżenie tyłem, przejście do siadu z przyciągnięciem kolan, powrót.'],
+ sqb:['Przysiad ze skłonem (squat bender)','Przysiad, potem wyprost nóg z dłońmi przy kolanach — rozciąga tył uda.'],
+ wind:['Wiatrak (windmill)','Rozkrok, skręt tułowia i dotknięcie dłonią przeciwnej stopy.'],
+ twist:['Skręty z ugiętymi nogami','Leżenie tyłem, kolana razem, opuszczanie nóg na boki.'],
+ pu0:['Pompki na kolanach / przy ścianie','Ciało w linii, łokcie ok. 45° od tułowia.'],
+ pu1:['Pompki klasyczne','Klatka prawie do ziemi, napięty brzuch.'],
+ pu2:['Pompki z odrywaniem dłoni (hand-release)','Klatka na ziemi, oderwij dłonie, wypchnij się — wersja z testu ACFT.'],
+ pu3:['Pompki diamentowe / z klaśnięciem','Najtrudniejszy wariant — tylko z dobrą techniką.'],
+ sq0:['Przysiad do krzesła','Siadasz biodrami do tyłu, ledwo dotykasz i wstajesz.'],
+ sq1:['Przysiad','Pięty na ziemi, kolana w linii stóp.'],
+ sq2:['Przysiad z wyskokiem','Wybuchowo w górę, miękkie lądowanie.'],
+ split:['Przysiad bułgarski / wykrok z krokiem','Tylna noga na krześle lub wykroki w marszu.'],
+ glute:['Mostek biodrowy','Leżenie tyłem, unoszenie bioder, ściśnięte pośladki.'],
+ swim:['Pływak (swimmer)','Leżenie przodem, naprzemiennie unoszona ręka i przeciwna noga.'],
+ sup:['Superman z ściągnięciem łopatek','Leżenie przodem, unieś klatkę, łokcie do tyłu (wiosłowanie bez sprzętu).'],
+ aus:['Podciąganie australijskie','Pod niskim drążkiem lub stołem, ciało proste, klatka do drążka.'],
+ neg:['Podciąganie negatywne','Wskocz do góry, opuszczaj się 3–5 s.'],
+ pull:['Podciąganie nachwytem','Pełny zakres, broda nad drążek.'],
+ hang:['Zwis na drążku','Aktywne barki, oddychaj spokojnie.'],
+ plank:['Deska (plank)','Ciało w linii, napięty brzuch i pośladki.'],
+ side:['Deska boczna','Po połowie czasu na stronę.'],
+ bike:['Rowerek leżąc (supine bicycle)','Łokieć do przeciwnego kolana, lędźwie przy ziemi.'],
+ quad:['Klęk podparty — ręka/noga (quadraplex)','Naprzemiennie, bez wyginania pleców.'],
+ deadbug:['Martwy robak (dead bug)','Leżenie tyłem, naprzemiennie opuszczana ręka i noga, plecy przy ziemi.'],
+ lt:['Unoszenie kolan w zwisie / leg tuck','Na drążku kolana do klatki; bez drążka — scyzoryk.'],
+ burp0:['Wyrzut nóg krokami (bez skoku)','Przysiad, podpór, nogi w tył po jednej, powrót.'],
+ burp:['Ośmiotakt (8-count body builder)','Klasyk wojskowy: przysiad-podpór-pompka-rozkrok-złączenie-powrót.'],
+ mc:['Wspinacz (mountain climber)','Podpór, szybkie przyciąganie kolan.'],
+ mc0:['Wspinacz wolny','Kolana na zmianę, bez tempa, biodra nisko.'],
+ run:['Bieg w miejscu','Lekko na śródstopiu.'],
+ shuffle:['Krok dostawny w bok','Nisko na nogach, w obie strony.'],
+ turn:['Obrót z wykrokiem (turn and lunge)','Wykrok w bok z rotacją tułowia.'],
+ hipf:['Rozciąganie zginaczy bioder','Klęk jednonóż, biodro do przodu — ważne przy siedzącej pracy.'],
+ thor:['Rotacje odcinka piersiowego','Klęk podparty, dłoń za głową, otwieranie łokcia do sufitu.'],
+ calf:['Rozciąganie łydek i stóp','Przy ścianie, potem krążenia stóp.'],
+ child:['Pozycja dziecka','Siad na piętach, ręce w przód, oddech.'],
+ ham:['Rozciąganie tyłu uda','Na leżąco z nogą w górę lub w siadzie.'],
+ chest:['Rozciąganie klatki','Przedramię na framudze, skręt od ściany.'],
+ breath:['Spokojny oddech','4 s wdech, 6 s wydech, tętno w dół.']
+};
+
+const Q={bend:'bend and reach army preparation drill',rower:'rower army preparation drill',sqb:'squat bender army drill',wind:'windmill army preparation drill',twist:'bent leg body twist army',jack:'high jumper army preparation drill',pu2:'hand release push up ACFT technique',burp:'8 count body builder army',swim:'swimmer exercise army conditioning drill',quad:'quadraplex four for the core army',bike:'supine bicycle army drill',turn:'turn and lunge army conditioning drill',lt:'leg tuck technique',aus:'podciąganie australijskie technika',neg:'podciąganie negatywne technika'};
+const yt=k=>'https://www.youtube.com/results?search_query='+encodeURIComponent(Q[k]||(X[k][0].replace(/\s*\(.*\)/,'')+' jak poprawnie technika'));
+const vl=k=>`<a class="vid" href="${yt(k)}" target="_blank" rel="noopener">▶ Zobacz jak</a>`;
+const sv=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+const tm=t=>{const[a,b]=(t||'0:0').split(':').map(Number);return a*60+b};
+const hm=m=>`${String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,'0')}:${String(((m%60)+60)%60).padStart(2,'0')}`;
+let P=null,day=0,steps=[],ix=0,left=0,iv=null,ac=null;
+
+function build(){
+ const d={};F.forEach(k=>d[k]=val(k));try{localStorage.setItem('kw15v3',JSON.stringify(d))}catch(e){}
+ const age=+d.age,h=+d.h/100,w=+d.w,T=+d.T,days=+d.days;
+ const bmi=w/(h*h);
+ // poziom z testu (normy orientacyjne, łagodniejsze dla kobiet i wieku)
+ let s=0;const k=d.sex==='k'?0.6:1;
+ s+=d.pu>=30*k?2:d.pu>=12*k?1:0; s+=d.pl>=90?2:d.pl>=45?1:0; s+=d.pull>=8*k?2:d.pull>=2?1:0;
+ let lvl=s>=5?2:s>=2?1:0;
+ if(age>=55&&lvl>1)lvl=1;
+ const lowImp=d.kn||bmi>=30||age>=55||lvl===0;
+ const tooHeavy=bmi>=35;
+ const L=['Początkujący','Średni','Zaawansowany'][lvl];
+ // B (kondycja): interwały wg poziomu; A (siła): obwód 3–6 ćwiczeń, ta sama partia wraca co ~2–3 min
+ let work=[30,40,45][lvl],rest=[30,20,15][lvl];
+ let aw=lvl===0?30:40, ar=lvl===0?20:15;
+ // --- sylwetka docelowa, termin, faza ---
+ const PH={zdr:{n:'Zdrowa, zadbana',bf:[19,27],cap:0},zol:{n:'Wysportowana jak żołnierz',bf:[15.5,22.5],cap:1},atl:{n:'Atletyczna, umięśniona',bf:[13.5,20.5],cap:3},rze:{n:'Wyrzeźbiona',bf:[11,17],cap:2}};
+ const ph=PH[d.phy]||PH.zol, sx=d.sex==='k'?1:0;
+ const bf=Math.max(6,Math.min(55,64-20*(+d.h)/Math.max(50,+d.waist)+12*sx)); // RFM (Woolcott 2018)
+ const bfT=ph.bf[sx];
+ const dP=x=>{const[a1,b1,c1]=(x||'').split('-').map(Number);return a1?new Date(a1,b1-1,c1):null};
+ const t0=new Date();t0.setHours(0,0,0,0);
+ const sd=dP(d.sd)||t0, td=dP(d.td)||new Date(t0.getTime()+84*864e5), WK=7*864e5;
+ const totW=Math.max(1,Math.round((td-sd)/WK));
+ const curW=Math.min(totW,Math.max(1,Math.floor((t0-sd)/WK)+1));
+ const leanRate=[0.15,0.1,0.05][lvl];
+ const lean=w*(1-bf/100);
+ const fatNeed=bf>bfT+1;
+ const leanG=Math.min(ph.cap,leanRate*totW*(fatNeed?0.5:1));
+ const tW=(lean+leanG)/(1-bfT/100), dW=w-tW;
+ let wMin,wComf,need=0;
+ if(dW>0.5){need=dW/totW;wMin=Math.ceil(dW/1);wComf=Math.ceil(dW/0.5)}
+ else{wMin=wComf=ph.cap?Math.ceil(ph.cap/leanRate):0}
+ const press=totW>=wComf?0:totW>=wMin?1:2;
+ let phase='Budowa',pi=1;
+ if(totW>=4){const p1=Math.min(3,Math.max(1,Math.round(totW*0.2))),p3=Math.round(totW*0.7)+1;
+  if(curW<=p1){phase='Wdrożenie';pi=0}else if(totW>=6&&curW===totW){phase='Tydzień sprawdzianu';pi=3}else if(curW>=p3){phase='Docisk';pi=2}}
+ const G={fat:fatNeed,mus:ph.cap>=2,str:false,end:d.phy==='zol',fit:d.phy==='zol'||d.phy==='zdr'};
+ const gn=[G.fat&&'mniej tłuszczu',G.mus&&'więcej mięśni',G.end&&'kondycja',G.fit&&'sprawność'].filter(Boolean);
+ const why=[];
+ if(G.mus)why.push('więcej mięśni: min. 2 sesje siłowe A w tygodniu, mało ćwiczeń w obwodzie i więcej rund; każda seria kończy się 1–3 powtórzenia przed upadkiem');
+ if(G.fat)why.push('mniej tłuszczu: o wyniku decyduje głównie dieta — trening chroni mięśnie i dokłada spalanie');
+ if(G.fit)why.push('sprawność: siła, kondycja i core jak w wojskowym PRT');
+ why.push(['faza wdrożenia: mniej rund i dłuższe przerwy, uczysz się techniki','faza budowy: pełna objętość','faza docisku: krótsze przerwy, dłuższy finisz, trudniejsze warianty','tydzień sprawdzianu: lżej, na koniec zmierz pas i wagę'][pi]);
+ if(press>=1)why.push('termin jest ambitny, więc przerwy są krótsze i co sesję jest finisz');
+ const rd=(pi===0||pi===3)?-1:0;
+ const rMod=(pi===0?5:0)-(pi===2?5:0)-(press>=1?5:0);
+ rest=Math.max(10,rest+rMod); if(pi===0)ar+=5;
+ const aRR=Math.max(30,45+(pi===0?15:0)-((pi===2||press>=1)?15:0));
+ const finOn=pi!==0&&pi!==3, finLong=pi===2||press>=1;
+ const walkT=(G.fat&&press>=1)?300:150;
+ // --- kalorie (Mifflin-St Jeor) ---
+ const bmr=10*w+6.25*(+d.h)-5*age+(sx?-161:5);
+ const pal={sit:1.4,stand:1.55,mix:1.6,phys:1.8,shift:1.5}[d.job]||1.5;
+ const trainK=Math.round(days*T*7/7);
+ const tdee=Math.round(bmr*pal+trainK);
+ let def=0;
+ if(G.fat)def=Math.round(Math.min(750,Math.max(300,Math.min(Math.max(need,0.3),1)*7700/7)));
+ else if(G.mus)def=-250;
+ const kFloor=Math.round(Math.max(bmr,sx?1200:1500));
+ const kcal=Math.max(kFloor,tdee-def), floorHit=tdee-def<kFloor;
+ const prot=Math.round(w*1.6);
+ if(age>=50){work-=5;rest+=5;ar+=5}
+ if(d.job==='phys'){rest+=5;ar+=5}
+ const harder=(G.mus||G.str)&&lvl>0&&(+d.pu>=25||pi===2);
+ const push=d.sh?'pu0':['pu0','pu1','pu2'][Math.min(2,lvl+(harder?1:0))]; const push2=d.sh?'pu0':['pu1','pu2','pu3'][lvl];
+ const legs=d.kn?'glute':['sq0','sq1','split'][lvl]; const legs2=d.kn?'sq0':(lowImp?'rlunge':['rlunge','split','sq2'][lvl]);
+ const pull=d.bar?(d.sh?'aus':(+d.pull>=5?'pull':+d.pull>=1?'neg':'aus')):'sup';
+ const pull2=d.bar&&!d.sh?'aus':'swim';
+ const core1=d.lb?'deadbug':'plank', core2=d.lb?'quad':'bike';
+ const cond1=lowImp?'march':'jack', cond2=lowImp?'burp0':(lvl===2?'burp':'burp0'), cond3=lowImp?'mc0':'mc';
+ let wu=age>=40?5:4; if(T<=20)wu=3; if(T<=10)wu=2;
+ const prep=['bend','rlunge',cond1,'sqb','wind',d.lb?'quad':'twist',push==='pu0'?'pu0':'pu1'];
+ const cd=T<=20?2:3;
+ const rec=['ham','chest','child','breath'];
+ if(d.job==='sit')rec.unshift('hipf','thor'); if(d.job==='stand'||d.job==='mix')rec.unshift('calf'); if(d.job==='shift')rec.unshift('thor');
+ const mainSec=(T-wu-cd)*60;
+ const nA=T<=15?3:T<=25?4:6;
+ const aEx=[push,pull,legs,core1,legs2,d.job==='sit'?pull2:push2].slice(0,nA);
+ const sessions={
+  A:{n:'A · Siła',ex:aEx,w:aw,r:ar,rr:aRR},
+  B:{n:'B · Kondycja',ex:[cond1,legs,cond2,push,cond3,d.kn?'shuffle':'turn'],w:work,r:rest,rr:60},
+  C:{n:'C · Core i mobilność',ex:[core1,'swim',core2,'side',d.bar?'lt':'glute','quad'],w:Math.min(work,40),r:Math.max(rest,20),rr:60}
+ };
+ const bld=G.mus||G.str, burn=G.fat||G.end;
+ const OR=bld&&burn?{2:['A','A'],3:['A','B','A'],4:['A','B','A','B'],5:['A','B','A','C','A']}
+  :bld?{2:['A','A'],3:['A','C','A'],4:['A','B','A','C'],5:['A','C','A','B','A']}
+  :burn?{2:['A','B'],3:['A','B','A'],4:['A','B','A','B'],5:['B','A','B','C','A']}
+  :{2:['A','B'],3:['A','B','C'],4:['A','B','A','C'],5:['A','B','C','A','B']};
+ const order=OR[days];
+ const slots={2:[1,4],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5]}[days];
+ const mk=key=>{
+  const S=sessions[key],st=[],W=S.w,Rr=S.r;
+  const per=Math.floor(wu*60/prep.length);prep.forEach(e=>st.push({k:'Rozgrzewka',e,s:per}));
+  const round=S.ex.length*(W+Rr)-Rr+S.rr;
+  let R=Math.max(1,Math.floor((mainSec+S.rr)/round)+rd);
+  const used=R*round-S.rr; const extra=mainSec-used;
+  for(let r=1;r<=R;r++){S.ex.forEach((e,i)=>{st.push({k:`Runda ${r}/${R}`,e,s:W,set:1});if(i<S.ex.length-1)st.push({k:'Przejście',e:null,s:Rr,nx:S.ex[i+1]})});if(r<R)st.push({k:'Przerwa między rundami',e:null,s:S.rr,nx:S.ex[0]})}
+  if(!finOn&&extra>=45){st.push({k:'Dokończenie — lekko',e:'march',s:extra-10})}
+  if(finOn&&extra>=45){st.push({k:'Finisz',e:key==='C'?'plank':(burn?cond2:cond1),s:Math.min(finLong?150:90,extra-10)})}
+  const pc=Math.floor(cd*60/rec.length);rec.forEach(e=>st.push({k:'Wyciszenie',e,s:pc}));
+  return{n:S.n,st,R,W,Rr};
+ };
+ P={d,G,gn,why,days,bmr:Math.round(bmr),tdee,def,kcal,prot,floorHit,ph,bf,bfT,tW,dW,totW,curW,press,phase,pi,wMin,wComf,sd,td,need,leanG,walkT,sx,age,bmi,lvl,L,work,rest,T,order,slots,sess:{A:mk('A'),B:mk('B'),C:mk('C')},lowImp,tooHeavy,w};
+ render();
+}
+
+function render(){
+ const{d,G,gn,why,bmi,L,T,order,slots,w,days}=P;
+ const bc=bmi<18.5?'niedowaga':bmi<25?'norma':bmi<30?'nadwaga':'otyłość';
+ renderTerm();
+ // woda
+ let base=w*30,tr=Math.round(w*15*T/60),jb={phys:800,stand:300,mix:400}[d.job]||0,se=d.seas==='1'?500:0;
+ const tot=Math.round((base+tr+jb+se)/50)*50;
+ $('stats').innerHTML=[[L,'poziom wg testu'],[bmi.toFixed(1),'BMI · '+bc],[`${P.sess.A.W}/${P.sess.A.Rr} s`,'siła: praca / przejście'],[(tot/1000).toFixed(1)+' l','woda w dzień treningowy'],[P.kcal+' kcal','jedzenie na dzień']].map(x=>`<div class="st"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const dn=['Pn','Wt','Śr','Cz','Pt','So','Nd'];
+ $('week').innerHTML=dn.map((n,i)=>{const j=slots.indexOf(i);return`<div class="wd ${j>=0?'on':''}"><b>${n}</b>${j>=0?order[j]:'—'}</div>`}).join('');
+ const uniq=[...new Set(order)];if(!uniq.includes(['A','B','C'][day]))day=0;
+ $('tabs').innerHTML=uniq.map(k=>`<button type="button" class="tab" role="tab" data-k="${k}" aria-selected="${['A','B','C'][day]===k}">${P.sess[k].n}</button>`).join('');
+ [...$('tabs').children].forEach(b=>b.onclick=()=>{day=['A','B','C'].indexOf(b.dataset.k);stop();render()});
+ const S=P.sess[['A','B','C'][day]];steps=S.st;
+ const tsum=steps.reduce((a,b)=>a+b.s,0);
+ $('sumary').innerHTML=`<b>Cele: ${gn.join(' + ')}.</b> ${why.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join('. ')}.<br>`+`${S.n} · ${S.R} ${S.R===1?'runda':S.R<5?'rundy':'rund'} · razem ${Math.round(tsum/60)} min. ${['A'].includes(['A','B','C'][day])?'W każdej serii rób powtórzenia czysto, aż zostaną Ci 1–3 w zapasie — wtedy seria się liczy.':'Tempo równe, technika ważniejsza niż liczba powtórzeń.'}`;
+ // zgodność z zaleceniami
+ const GR={pu0:'push',pu1:'push',pu2:'push',pu3:'push',sq0:'legs',sq1:'legs',sq2:'legs',split:'legs',rlunge:'legs',glute:'legs',aus:'pull',neg:'pull',pull:'pull',sup:'pull'};
+ const cnt={push:0,pull:0,legs:0};
+ order.forEach(k=>P.sess[k].st.forEach(x=>{if(x.set&&GR[x.e])cnt[GR[x.e]]++}));
+ const nStr=order.filter(k=>k==='A').length;
+ const bMin=order.filter(k=>k==='B').length*T;
+ const aer=bMin*2; const gap=Math.max(0,P.walkT-aer);
+ const tgt=G.mus||G.str?10:4;
+ const ok=(c,t)=>c>=t?'✔':'△';
+ $('check').innerHTML=`<table><thead><tr><th>Kryterium</th><th>Zalecenie</th><th>Twój plan</th></tr></thead><tbody>
+ <tr><td>Dni z ćwiczeniami siłowymi</td><td>min. 2 / tydz. (WHO)</td><td>${ok(nStr,2)} ${nStr}</td></tr>
+ <tr><td>Ciężkie serie: klatka / triceps</td><td>${tgt===10?'ok. 10+ na partię (przyrost mięśni)':'min. ok. 4 na partię'}</td><td>${ok(cnt.push,tgt)} ${cnt.push}</td></tr>
+ <tr><td>Ciężkie serie: plecy / biceps</td><td></td><td>${ok(cnt.pull,tgt)} ${cnt.pull}</td></tr>
+ <tr><td>Ciężkie serie: nogi</td><td></td><td>${ok(cnt.legs,tgt)} ${cnt.legs}</td></tr>
+ <tr><td>Ruch tlenowy (WHO)</td><td>${P.walkT===300?'300 min umiarkowanego (górna granica WHO — przy ambitnym terminie)':'150–300 min umiarkowanego lub 75–150 min intensywnego'}</td><td>${gap?'△':'✔'} ok. ${bMin} min intensywnego</td></tr></tbody></table>
+ ${gap?`<p><b>Uzupełnij:</b> ok. ${gap} min szybkiego marszu w tygodniu (np. ${Math.ceil(gap/7/5)*5} min dziennie). Same sesje z planu tego nie pokryją.</p>`:''}
+ ${(G.mus||G.str)&&Math.min(cnt.push,cnt.pull,cnt.legs)<10?`<p class="mut">Mniej niż 10 serii na partię też buduje mięśnie, szczególnie na początku — po prostu wolniej. Szybciej pójdzie przy 4–5 dniach albo sesji 20–25 min.</p>`:''}`;
+ $('steps').innerHTML=steps.map((x,i)=>{const e=x.e?X[x.e]:null;return`<li id="s${i}"><span class="t">${sv(x.s)}</span><div><div class="k">${x.k}</div>${e?`<b>${e[0]}</b><div class="h">${e[1]}</div>${vl(x.e)}`:`<span class="h">odpoczynek${x.nx?' · dalej: '+X[x.nx][0]:''}</span>`}</div></li>`}).join('');
+ ix=0;left=steps[0].s;show();
+ // woda
+ $('water').innerHTML=`<p style="margin:0 0 6px"><b>${(tot/1000).toFixed(1)} l</b> w dzień treningowy (ok. ${Math.round(tot/250)} szklanek), <b>${((tot-tr)/1000).toFixed(1)} l</b> w dzień bez treningu.</p>
+ <ul class="tip"><li>Baza ${Math.round(base)} ml (30 ml × kg)${jb?`, +${jb} ml za pracę`:''}${se?', +500 ml ciepło':''}, +${tr} ml za trening.</li>
+ <li>Ok. 400–500 ml na 1–2 h przed treningiem, w trakcie małe łyki, po treningu uzupełnij.</li>
+ <li>Trening do godziny — wystarczy woda, izotonik niepotrzebny.</li>
+ <li>Mocz jasnosłomkowy = jest dobrze.</li></ul>`;
+ // posiłki
+ const tt=tm(d.tt),ms=[['śniadanie',tm(d.m1)],['obiad',tm(d.m2)],['kolacja',tm(d.m3)]];
+ const before=ms.filter(m=>m[1]<=tt).sort((a,b)=>b[1]-a[1])[0],after=ms.filter(m=>m[1]>tt).sort((a,b)=>a[1]-b[1])[0];
+ let mh='';
+ if(before){const g=tt-before[1];
+  mh+=g<60?`<div class="warn">Trening ${g} min po posiłku (${before[0]}) — za szybko. Przesuń trening na ok. ${hm(before[1]+120)} albo zjedz lżej.</div>`
+   :g<=180?`<p>✔ ${Math.floor(g/60)} h ${g%60} min po posiłku (${before[0]}) — dobra pora.</p>`
+   :`<p>Od posiłku (${before[0]}) minie ${Math.floor(g/60)} h ${g%60} min — zjedz lekką przekąskę ok. ${hm(tt-45)} (banan, jogurt, kanapka).</p>`}
+ else mh+='<p>Trening przed pierwszym posiłkiem — przy 30 min to OK, ale wypij szklankę wody i nie forsuj maksymalnie.</p>';
+ const end=tt+T;
+ if(after){const g=after[1]-end;mh+=g<=120?`<p>✔ ${after[0]} ${g} min po treningu — dobrze, niech będzie w nim białko.</p>`:`<div class="warn">Do posiłku (${after[0]}) aż ${Math.floor(g/60)} h — zjedz coś z białkiem do ${hm(end+90)}.</div>`}
+ else mh+=`<p>Po treningu zjedz posiłek z białkiem do ${hm(end+90)}.</p>`;
+ if(d.job==='shift')mh+='<p>Przy zmianach: trenuj przed zmianą lub po śnie, nie bezpośrednio po nocce.</p>';
+ if(d.job==='phys')mh+='<p>Przy ciężkiej pracy fizycznej w dni treningowe jedz trochę więcej i nie dokładaj sesji ponad plan.</p>';
+ if(end>tm(d.m3)+120)mh+='<p>Późny trening może utrudniać sen — kończ min. 1,5–2 h przed snem.</p>';
+ mh+=`<p><b>Dziennie: ok. ${P.kcal} kcal, białko ok. ${P.prot} g.</b> Szczegóły i dziennik jedzenia — w sekcji „Kalorie i jedzenie”.</p>`;
+ const pl=1.4,ph=2.0;
+ mh+=`<p class="mut">Białko orientacyjnie ${String(pl).replace('.',',')}–${String(ph).replace('.',',')} g/kg dziennie (u Ciebie ok. ${Math.round(w*pl)}–${Math.round(w*ph)} g).</p>`;
+ if(G.fat&&G.mus)mh+='<p>Chudnięcie i mięśnie naraz: jedz lekko mniej niż spalasz (bez głodówki), białko w każdym posiłku, śpij 7–8 h. Waga może spadać wolno, a obwód pasa szybciej — mierz oba.</p>';
+ else if(G.fat)mh+='<p>Chudnięcie: umiarkowany deficyt kalorii, nie głodówka — inaczej siła spadnie. Warzywa i białko w każdym posiłku.</p>';
+ if(G.fat)mh+='<p class="mut">Sam trening, bez zmiany jedzenia, daje zwykle tylko niewielki spadek wagi — badania pokazują, że najlepiej działa dieta razem z treningiem.</p>';
+ else if(G.mus)mh+='<p>Mięśnie: jedz tyle, ile spalasz, albo odrobinę więcej, i dbaj o białko oraz sen.</p>';
+ $('meals').innerHTML=mh;
+ // progresja + uwagi
+ let pr=`<ul class="tip"><li>Tydzień 1–2: technika, nie tempo.</li><li>Zapisuj powtórzenia w każdej serii i co tydzień próbuj dołożyć 1–2.</li><li>Gdy w serii robisz czysto ponad ok. 25 powtórzeń, przejdź na trudniejszy wariant (np. pompki na kolanach → klasyczne → z oderwaniem dłoni). Mięśnie rosną też przy lekkim obciążeniu, ale tylko gdy seria jest naprawdę ciężka.</li><li>Co 4 tygodnie powtórz test i ułóż plan od nowa — wersje ćwiczeń się zmienią.</li><li>Ból w klatce, zawroty, ostry ból stawu — przerwij.</li>`;
+ if(P.lowImp)pr+='<li>Plan bez skoków (wiek, waga, kolana lub poziom startowy).</li>';
+ if(P.tooHeavy)pr+='<li>Przy BMI powyżej 35 dodaj codzienny marsz 20–30 min i skonsultuj start z lekarzem.</li>';
+ if(d.job==='phys'&&P.order.length>3)pr+='<li>Przy pracy fizycznej 4–5 sesji to dużo — obserwuj regenerację, w razie zmęczenia zejdź do 3.</li>';
+ $('progr').innerHTML=pr+'</ul>';
+ $('out').hidden=false;
+}
+
+function renderTerm(){
+ const q=P,f=t=>t.toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'});
+ const add=n=>{const t=new Date(q.sd);t.setDate(t.getDate()+n*7);return t};
+ const h=+q.d.h, wst=x=>20*h/(64+12*q.sx-x);
+ let st;
+ if(q.dW>0.5){
+  st=q.press===0?`<p class="ok"><b>✔ Termin realny.</b> Wystarczy ok. ${q.need.toFixed(2).replace('.',',')} kg/tydz.${q.need<0.5?' — spokojniej niż zalecane 0,5–1 kg (NHS), więc masz zapas.':' — w bezpiecznym zakresie 0,5–1 kg (NHS).'}</p>`
+  :q.press===1?`<p><b>△ Termin ambitny:</b> ok. ${q.need.toFixed(2).replace('.',',')} kg/tydz. To górna część bezpiecznego zakresu (0,5–1 kg). Potrzebny deficyt ok. 500–600 kcal dziennie, pełna regularność i więcej marszu. Plan dostał wyższą intensywność.</p>`
+  :`<p class="bad"><b>✖ Tego terminu nie da się osiągnąć bezpiecznie:</b> trzeba by ${q.need.toFixed(1).replace('.',',')} kg/tydz., a bezpieczne maksimum to ok. 1 kg. Realnie: między <b>${f(add(q.wMin))}</b> (szybko) a <b>${f(add(q.wComf))}</b> (spokojnie). Plan ustawiony na maksymalne bezpieczne tempo.</p>`;
+ } else {
+  st=q.leanG<0.3?`<p class="ok"><b>✔ Poziom tłuszczu już w zakresie tej sylwetki.</b> Plan utrzymuje formę i buduje sprawność.</p>`
+  :`<p>${q.press===0?'<b class="ok">✔ Termin realny.</b>':'<b>△ Termin krótki</b> —'} Przy tej sylwetce chodzi głównie o mięśnie: początkujący zyskują zwykle ok. 1–2 kg beztłuszczowej masy w pierwsze 8–12 tygodni, później wolniej.${q.press?` Pełny efekt realnie ok. ${f(add(q.wComf))}.`:''}</p>`;
+ }
+ const segs=q.totW>=4?(()=>{const p1=Math.min(3,Math.max(1,Math.round(q.totW*0.2))),p3=Math.round(q.totW*0.7)+1,last=q.totW>=6?1:0;return[[p1,'#a8b37a','Wdrożenie'],[p3-1-p1,'#5a6a2c','Budowa'],[q.totW-p3+1-last,'#e2661b','Docisk'],[last,'#3f4a1f','Sprawdzian']].filter(x=>x[0]>0)})():[[q.totW,'#5a6a2c','Budowa']];
+ const cps=[];for(let k=4;k<q.totW;k+=4)cps.push(k);cps.push(q.totW);
+ const rows=cps.map(k=>{const fr=Math.min(1,k/Math.max(1,q.wComf>q.totW?q.wComf:q.totW)*(q.wComf>q.totW?q.totW/q.totW:1));const fr2=q.press===2?Math.min(1,k/q.wMin):k/q.totW;const ww=+q.d.w-(+q.d.w-q.tW)*fr2;const bb=q.bf-(q.bf-q.bfT)*fr2;return`<tr><td>tydz. ${k} · ${f(add(k))}</td><td>${ww.toFixed(1).replace('.',',')} kg</td><td>${Math.round(wst(bb))} cm</td></tr>`}).join('');
+ $('term').innerHTML=`<h3 style="font-size:24px;margin-bottom:2px">Cel: ${q.ph.n} — do ${f(q.td)}</h3>
+ <p style="margin:0">Tydzień <b>${q.curW}</b> z <b>${q.totW}</b> · faza: <b>${q.phase}</b></p>
+ <div class="phb">${segs.map(x=>`<i style="width:${100*x[0]/q.totW}%;background:${x[1]}" title="${x[2]}"></i>`).join('')}<span class="mk" style="left:calc(${100*(q.curW-0.5)/q.totW}% - 1px)"></span></div>
+ <p class="mut" style="margin:0 0 8px">${segs.map(x=>`${x[2]} ${x[0]} tydz.`).join(' · ')}</p>
+ <p style="margin:0 0 6px">Teraz ok. <b>${q.bf.toFixed(0)}%</b> tłuszczu → cel ok. <b>${String(q.bfT).replace('.',',')}%</b>. Waga docelowa ok. <b>${q.tW.toFixed(1).replace('.',',')} kg</b> (${q.dW>0?'−':'+'}${Math.abs(q.dW).toFixed(1).replace('.',',')} kg${q.leanG>=0.3?`, w tym ok. +${q.leanG.toFixed(1).replace('.',',')} kg mięśni`:''}).</p>
+ ${st}
+ <div class="scroll"><table class="cp"><thead><tr><th>Punkt kontrolny</th><th>Waga ok.</th><th>Pas ok.</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <p class="mut" style="margin:6px 0 0">Tłuszcz liczony wzorem RFM z obwodu pasa — to szacunek, nie pomiar. Ważniejszy jest trend: co 4 tygodnie zmierz pas i wagę, wpisz nowe wartości i ułóż plan od nowa.</p>`;
+}
+function show(){
+ const x=steps[ix];if(!x)return;
+ $('clock').textContent=sv(left);
+ $('now').textContent=x.e?X[x.e][0]:x.k;
+ $('nowv').innerHTML=x.e?vl(x.e):(x.nx?vl(x.nx).replace('Zobacz jak','Podejrzyj następne'):'');
+ const n=steps[ix+1];$('next').textContent=n?('Dalej: '+(n.e?X[n.e][0]:n.k)):'Ostatnie ćwiczenie';
+ const tot=steps.reduce((a,b)=>a+b.s,0),done=steps.slice(0,ix).reduce((a,b)=>a+b.s,0)+(x.s-left);
+ $('prog').style.width=(100*done/tot)+'%';
+ [...$('steps').children].forEach((li,i)=>{li.className=i===ix?'cur':i<ix?'done':''});
+}
+function beep(f,ms){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.15;o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+function stop(){clearInterval(iv);iv=null;$('start').textContent='Start'}
+function tick(){left--;if(left<=3&&left>0)beep(660,120);if(left<=0){ix++;if(ix>=steps.length){stop();beep(990,600);$('now').textContent='Koniec. Dobra robota!';$('clock').textContent='00:00';$('next').textContent='';$('prog').style.width='100%';return}left=steps[ix].s;beep(steps[ix].e?880:440,300)}show()}
+$('start').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+ if(iv){stop();$('start').textContent='Wznów';return}if(ix>=steps.length){ix=0;left=steps[0].s}iv=setInterval(tick,1000);$('start').textContent='Pauza';show()};
+$('skip').onclick=()=>{if(ix<steps.length-1){ix++;left=steps[ix].s;show()}};
+$('reset').onclick=()=>{stop();ix=0;left=steps[0]?steps[0].s:0;show()};
+$('f').addEventListener('submit',e=>{e.preventDefault();stop();day=0;build();try{fRender();w7Render()}catch(er){}$('out').scrollIntoView({behavior:'smooth'})});
+build();
+
+// ===== Kalorie i dziennik jedzenia =====
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MEALS=['Śniadanie','Obiad','Kolacja','Przekąska'];
+$('mMeal').innerHTML=MEALS.map(m=>`<option>${m}</option>`).join('');
+const mealNow=()=>{const h=new Date().getHours();return h<11?'Śniadanie':h<16?'Obiad':h<21?'Kolacja':'Przekąska'};
+let fDay=iso(new Date()),fItems=[],DB=null,UID=null,SMP=null,phBlob=null,phRows=[],busy=false;
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const tmo=(pr,ms)=>Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),ms))]);
+async function loadDay(day){
+ if(DB){try{const sn=await tmo(DB.collection('data/users/'+UID).doc('food-'+day).get(),10000);if(sn.exists)return(sn.data().items||[]).map(x=>({...x}));if(!(sn.metadata&&sn.metadata.fromCache))return lsGet('food-'+day)||[]}catch(e){}}
+ return lsGet('food-'+day)||[];
+}
+async function saveDay(day,items){
+ lsSet('food-'+day,items);
+ if(DB){try{await DB.collection('data/users/'+UID).doc('food-'+day).set({items,updated:Date.now()})}catch(e){$('fStore').textContent='Nie udało się zapisać na koncie — zapisano na tym telefonie.'}}
+}
+const dParse=x=>{const[a,b,c]=x.split('-').map(Number);return new Date(a,b-1,c)};
+const shift=(x,n)=>{const t=dParse(x);t.setDate(t.getDate()+n);return iso(t)};
+function fRender(){
+ const tg=P?P.kcal:2000,eat=fItems.reduce((a,b)=>a+(+b.kcal||0),0),pro=fItems.reduce((a,b)=>a+(+b.protein||0),0),left=tg-eat;
+ const today=iso(new Date());$('dToday').classList.toggle('hid',fDay===today);
+ $('dLbl').textContent=fDay===today?'Dziś':dParse(fDay).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'long'});
+ $('kLeft').textContent=Math.abs(Math.round(left));$('kLeft').className='left'+(left<0?' over':'');
+ $('kLeftL').textContent=left<0?'kcal ponad cel':'kcal zostało'+(fDay===today?' na dziś':'');
+ $('kBar').style.width=Math.min(100,100*eat/tg)+'%';$('kBar').className=left<0?'over':'';
+ $('kTgt').textContent=tg+' kcal';$('kEat').textContent=Math.round(eat)+' kcal';$('kPro').textContent=Math.round(pro)+' / '+(P?P.prot:'—')+' g';
+ if(P)$('kInfo').innerHTML=`Cel = podstawowa przemiana ${P.bmr} kcal (wzór Mifflin-St Jeor) × aktywność w pracy + trening ≈ ${P.tdee} kcal${P.def>0?`, minus ${P.def} kcal na chudnięcie`:P.def<0?`, plus ${-P.def} kcal na budowę mięśni`:''}.${P.floorHit?' Cel podniesiony do bezpiecznego minimum — nie schodź niżej.':''} Zmienia się razem z planem (waga, praca, termin).`;
+ const by=MEALS.map(m=>[m,fItems.filter(x=>x.meal===m)]).filter(x=>x[1].length);
+ $('fList').innerHTML=by.length?by.map(([m,it])=>`<h4>${m} · ${Math.round(it.reduce((a,b)=>a+(+b.kcal||0),0))} kcal</h4>`+it.map(x=>`<div class="fi"><div><span>${esc(x.name)}</span><br><small>${x.grams?esc(Math.round(x.grams))+' g · ':''}${x.protein?esc(Math.round(x.protein))+' g białka':''}${x.src==='foto'?' · ze zdjęcia':''}</small></div><b>${esc(Math.round(x.kcal))} kcal</b><button type="button" class="del" data-id="${esc(x.id)}" aria-label="Usuń">✕</button></div>`).join('')).join(''):'<p class="mut">Nic jeszcze nie dodano tego dnia.</p>';
+ $('fList').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{fItems=fItems.filter(x=>x.id!==b.dataset.id);fRender();await saveDay(fDay,fItems);w7Render()});
+}
+async function fLoad(){const d0=fDay;const it=await loadDay(d0);if(d0!==fDay)return;fItems=it;fRender()}
+async function w7Render(){
+ const tg=P?P.kcal:2000,rows=[];
+ for(let i=6;i>=0;i--){const dd=shift(iso(new Date()),-i);const it=dd===fDay?fItems:await loadDay(dd);rows.push([dd,it.reduce((a,b)=>a+(+b.kcal||0),0)])}
+ $('w7').innerHTML=rows.map(([dd,k])=>`<div class="w7"><span>${dParse(dd).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric'})}</span><div class="kbar"><i class="${k>tg?'over':''}" style="width:${Math.min(100,100*k/tg)}%"></i></div><span>${k?Math.round(k)+' kcal':'—'}</span></div>`).join('');
+}
+async function addItems(arr){fItems=fItems.concat(arr);fRender();await saveDay(fDay,fItems);w7Render()}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+$('dPrev').onclick=()=>{fDay=shift(fDay,-1);fLoad()};
+$('dNext').onclick=()=>{fDay=shift(fDay,1);fLoad()};
+$('dToday').onclick=()=>{fDay=iso(new Date());fLoad()};
+$('manBtn').onclick=()=>{$('manBox').classList.toggle('hid');$('mMeal').value=mealNow();$('mName').focus()};
+$('mAdd').onclick=()=>{const n=$('mName').value.trim(),k=+$('mK').value;if(!n||!(k>0)){$('mName').focus();return}
+ addItems([{id:uid(),name:n.slice(0,80),kcal:Math.round(k),protein:Math.max(0,+$('mP').value||0),meal:$('mMeal').value,src:'ręcznie',t:Date.now()}]);$('mName').value='';$('mK').value='';$('mP').value=''};
+// zdjęcie
+$('phIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const bm=await createImageBitmap(f);const sc=Math.min(1,1280/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  phBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));}catch(er){phBlob=f}
+ $('phImg').src=URL.createObjectURL(phBlob);$('phBox').classList.remove('hid');$('phRes').innerHTML='';$('phSt').textContent='';$('phIn').value=''};
+$('phX').onclick=()=>{phBlob=null;$('phBox').classList.add('hid')};
+function phDraw(note){
+ $('phRes').innerHTML=phRows.length?`<table class="ftab"><tbody>${phRows.map((r,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(r.name)}" aria-label="Nazwa"></td><td><input data-i="${i}" data-f="grams" type="number" value="${Math.round(r.grams)}" aria-label="Gramy"></td><td><input data-i="${i}" data-f="kcal" type="number" value="${Math.round(r.kcal)}" aria-label="Kalorie"></td><td><button type="button" class="del" data-r="${i}" aria-label="Usuń">✕</button></td></tr>`).join('')}</tbody></table>
+ <p class="mut" style="margin:4px 0">Kolumny: nazwa · gramy · kcal. Zmiana gramów przelicza kalorie. Razem: <b id="phSum"></b></p>
+ <label>Posiłek<select id="phMeal">${MEALS.map(m=>`<option${m===mealNow()?' selected':''}>${m}</option>`).join('')}</select></label>
+ <div class="fbtns" style="margin-top:8px"><button type="button" class="btn" id="phAdd">Dodaj do dnia</button></div>`:'';
+ const sum=()=>{const e=$('phSum');if(e)e.textContent=Math.round(phRows.reduce((a,b)=>a+(+b.kcal||0),0))+' kcal'};sum();
+ $('phRes').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const r=phRows[+inp.dataset.i],f=inp.dataset.f;
+  if(f==='grams'){const g=+inp.value;if(r.grams>0&&g>0){const k=g/r.grams;r.kcal*=k;r.protein*=k;r.grams=g;const ki=$('phRes').querySelector(`input[data-i="${inp.dataset.i}"][data-f="kcal"]`);if(ki)ki.value=Math.round(r.kcal)}}
+  else if(f==='kcal')r.kcal=+inp.value||0;else r.name=inp.value;sum()});
+ $('phRes').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{phRows.splice(+b.dataset.r,1);phDraw()});
+ const a=$('phAdd');if(a)a.onclick=async()=>{const m=$('phMeal').value;await addItems(phRows.filter(r=>r.kcal>0).map(r=>({id:uid(),name:String(r.name).slice(0,80),grams:Math.round(r.grams)||0,kcal:Math.round(r.kcal),protein:Math.round(r.protein)||0,meal:m,src:'foto',t:Date.now()})));phRows=[];phBlob=null;$('phBox').classList.add('hid')};
+}
+$('phGo').onclick=async()=>{if(!SMP||!phBlob||busy)return;busy=true;$('phGo').disabled=true;$('phSt').textContent='Liczę… to potrwa kilkanaście sekund.';
+ const note=$('phTxt').value.trim().slice(0,200);
+ const prompt=`Jesteś doświadczonym dietetykiem. Na zdjęciu jest posiłek do dziennika kalorii.${note?' Dopisek użytkownika: '+note:''}
+Rozpoznaj każdy składnik osobno. Oszacuj gramaturę po wielkości talerza, sztućców i porcji. Kalorie i białko licz z typowych wartości z tabel odżywczych (kcal i białko na 100 g) dla tego produktu w tej formie (np. smażone, gotowane). Nie pomijaj tłuszczu do smażenia, sosów i dodatków, jeśli prawdopodobnie są.
+Odpowiedz wyłącznie JSON bez komentarzy: {"items":[{"name":"nazwa po polsku","grams":liczba,"kcal":liczba,"protein":liczba}],"uwagi":"1-2 zdania po polsku: czego nie widać pewnie","pewnosc":"wysoka|średnia|niska"}. Jeśli na zdjęciu nie ma jedzenia, zwróć {"items":[],"uwagi":"Nie widzę jedzenia na zdjęciu.","pewnosc":"niska"}.`;
+ try{const r=await SMP.json(prompt,{images:[phBlob],modelTier:'default'});
+  const it=Array.isArray(r&&r.items)?r.items:[];
+  phRows=it.slice(0,15).map(x=>({name:String(x.name||'Składnik').slice(0,80),grams:Math.max(0,Math.min(3000,+x.grams||0)),kcal:Math.max(0,Math.min(5000,+x.kcal||0)),protein:Math.max(0,Math.min(300,+x.protein||0))}));
+  $('phSt').textContent=(r&&r.uwagi?String(r.uwagi):'')+(r&&r.pewnosc?` Pewność: ${String(r.pewnosc)}.`:'')+' To szacunek — popraw gramy, jeśli wiesz lepiej.';
+  phDraw();
+ }catch(er){$('phSt').textContent=er&&er.code==='rate_limited'?'Za dużo zapytań — spróbuj za chwilę.':er&&er.code==='not_granted'?'Brak zgody na liczenie ze zdjęcia.':'Nie udało się policzyć. Spróbuj jeszcze raz albo dodaj ręcznie.'}
+ busy=false;$('phGo').disabled=false};
+fLoad();w7Render();
+$('fStore').textContent='Dziennik zapisuje się na tym telefonie.';
+(async()=>{try{if(!window.claude||!claude.use)return;
+ claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(!l||!l.images)return}catch(e){return}SMP=s;$('phBtn').classList.remove('hid');$('phNote').textContent='Zrób zdjęcie talerza — Claude rozpozna składniki i policzy kalorie. Możesz poprawić gramy przed dodaniem.'});
+ const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(db&&us){const id=await us.id();if(id){DB=db;UID=id;$('fStore').textContent='Dziennik zapisuje się na Twoim koncie Claude — widać go na każdym urządzeniu.';fLoad();w7Render()}}
+}catch(e){}})();
+}
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+KALISTENIKA DOMOWA — instalacja na Androidzie przez GitHub
+
+1) Wrzuć pliki na GitHub:
+   - na github.com kliknij "+" → "New repository", nazwa np. kalistenika, ustaw Public → Create
+   - "uploading an existing file" → przeciągnij WSZYSTKIE pliki z tego folderu
+     (index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png) → Commit changes
+
+2) Włącz stronę:
+   - w repozytorium: Settings → Pages
+   - Source: "Deploy from a branch", Branch: main, folder: / (root) → Save
+   - po 1–2 minutach dostaniesz adres: https://TWOJA-NAZWA.github.io/kalistenika/
+
+3) Zainstaluj na telefonie:
+   - otwórz ten adres w Chrome na Androidzie
+   - menu ⋮ → "Zainstaluj aplikację" (lub "Dodaj do ekranu głównego")
+   - po pierwszym otwarciu działa też bez internetu
+
+4) Opcjonalnie plik APK / Google Play:
+   - https://www.pwabuilder.com → wpisz adres z punktu 2 → Android → pobierz paczkę
+
+Uwaga: w tej wersji dziennik jedzenia zapisuje się w telefonie, a kalorie wpisujesz ręcznie.
+Liczenie kalorii ze zdjęcia działa w wersji otwieranej w aplikacji Claude.
