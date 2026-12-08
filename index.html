@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3f4a1f">
 <link rel="icon" href="icon-192.png">
@@ -36,11 +36,36 @@ button,input,select{font:inherit;font-size:16px}
 .hero p{max-width:62ch;margin:0;color:#d9d3bb}
 .stripe{height:10px;background:repeating-linear-gradient(135deg,var(--acc) 0 14px,#2b3315 14px 28px)}
 </style>
-<header class="band hero"><div class="wrap">
-<h1>Kalistenika domowa · 15 min</h1>
-<p>Wybierz sylwetkę i termin, wpisz swoje dane, a aplikacja ułoży plan tygodnia i sesje na bazie wojskowych drilli (rozgrzewka, ćwiczenia kondycyjne, „4 na core”, wyciszenie) — z minutnikiem, wodą i porą treningu względem posiłków.</p>
-</div></header>
+<style>
+.appbar{background:var(--ol);color:#f2ecd6;position:sticky;top:0;z-index:20;padding:10px max(4vw,14px);padding-top:max(10px,env(safe-area-inset-top))}
+.ab{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-family:"Saira Stencil One",sans-serif;font-weight:400;font-size:clamp(19px,5vw,24px);line-height:1.1;margin:0}
+.who{min-height:42px;max-width:48vw;border-radius:21px;border:1px solid #7d8a4f;background:#2b3315;color:#f2ecd6;padding:6px 14px;font:600 15px Barlow,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.nav button{min-height:60px;border:0;background:none;color:var(--mut);font:600 13px Barlow,sans-serif;display:grid;justify-items:center;align-content:center;gap:3px;cursor:pointer}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-current=page]{color:var(--acc)}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+@media(min-width:900px){.nav{position:sticky;top:62px;bottom:auto;grid-template-columns:repeat(4,150px);justify-content:center;border-top:0;border-bottom:1px solid var(--line);box-shadow:none}.nav button{min-height:54px;grid-auto-flow:column;gap:8px;font-size:15px}body{padding-bottom:0}}
+.view{display:none}.view.on{display:block}
+.ovl{position:fixed;inset:0;background:rgba(10,12,6,.6);z-index:50;display:grid;place-items:end center}
+.sheet{background:var(--bg);color:var(--ink);width:min(100%,520px);border-radius:18px 18px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+@media(min-width:600px){.ovl{place-items:center}.sheet{border-radius:18px}}
+.pl{display:grid;gap:8px;margin:12px 0}.pr{display:grid;grid-template-columns:1fr auto;gap:8px}
+.pr .pb{min-height:50px;text-align:left;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;cursor:pointer}
+.pr .pb[aria-pressed=true]{border-color:var(--acc)}.pr .x{min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer;font:600 14px Barlow,sans-serif}
+.pr .x.sure{background:var(--acc);color:#fff;border-color:var(--acc)}
+.addp{display:grid;grid-template-columns:1fr auto;gap:8px}
+</style>
+<header class="appbar"><div class="ab"><h1 class="logo">Kalistenika domowa</h1><button type="button" class="who" id="who" aria-haspopup="dialog">Użytkownik</button></div></header>
 <div class="stripe"></div>
+<nav class="nav" id="nav" aria-label="Sekcje aplikacji">
+<button type="button" data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+<button type="button" data-v="trening"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 14l3-3M10 3h4M12 3v4"/></svg>Trening</button>
+<button type="button" data-v="jedzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M3 4v6a2 2 0 0 0 2 2M5 4v16M21 4c-2 0-3 2-3 5s1 3 3 3v8"/></svg>Jedzenie</button>
+<button type="button" data-v="dane"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Dane</button>
+</nav>
+<div class="ovl hid" id="ovl"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovlT" id="sheet"></div></div>
 
 <style>
 fieldset.wide{grid-column:1/-1}.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:600px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -58,8 +83,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .btn{min-height:46px;padding:10px 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
 .btn.sec{background:var(--ol2)}
 </style>
-<section class="band"><div class="wrap">
+<section class="band view" data-view="dane"><div class="wrap">
 <h2 style="font-size:30px">Twoje dane</h2>
+<p class="mut" style="margin-top:-4px">Wybierz sylwetkę i termin, wpisz dane i naciśnij „Ułóż plan”. Wszystko zapisuje się samo.</p>
 <form id="f">
 <fieldset class="wide"><legend>Cel: sylwetka i termin</legend>
 <div class="pick" role="radiogroup" aria-label="Docelowa sylwetka"><label class="pc"><input type="radio" name="phyR" value="zdr"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M17 26 L43 26 L43 64 L45 74 L15 74 L17 64 Z"/><path d="M19 28 L13 66 M41 28 L47 66" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M16 72 L24 116 M44 72 L36 116" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/></svg><b>Zdrowa, zadbana</b><small>mniej brzucha, bez wielkich mięśni</small></span></label><label class="pc"><input type="radio" name="phyR" value="zol"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M15 26 L45 26 L41 64 L43 74 L17 74 L19 64 Z"/><path d="M17 28 L11 66 M43 28 L49 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M18 72 L24 116 M42 72 L36 116" stroke="currentColor" stroke-width="9" stroke-linecap="round" fill="none"/></svg><b>Wysportowana jak żołnierz</b><small>sprawna, szczupła, silna</small></span></label><label class="pc"><input type="radio" name="phyR" value="atl"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M13 26 L47 26 L41 64 L43 74 L17 74 L19 64 Z"/><path d="M15 28 L9 66 M45 28 L51 66" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M18 72 L24 116 M42 72 L36 116" stroke="currentColor" stroke-width="11" stroke-linecap="round" fill="none"/></svg><b>Atletyczna, umięśniona</b><small>szerokie barki, wyraźne mięśnie</small></span></label><label class="pc"><input type="radio" name="phyR" value="rze"><span class="pv"><svg viewBox="0 0 60 120" aria-hidden="true"><circle cx="30" cy="13" r="8"/><path d="M14 26 L46 26 L39.5 64 L41.5 74 L18.5 74 L20.5 64 Z"/><path d="M16 28 L10 66 M44 28 L50 66" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M19.5 72 L24 116 M40.5 72 L36 116" stroke="currentColor" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M27 46h6M27 52h6M27 58h6M30 42v20" stroke="var(--card)" stroke-width="1.4" fill="none"/></svg><b>Wyrzeźbiona</b><small>widoczny „kaloryfer”, mało tłuszczu</small></span></label></div><input type="hidden" id="phy" value="zol">
@@ -109,8 +135,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 </div></section>
 
 <style>
-.res{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
-@media(max-width:820px){.res{grid-template-columns:1fr}}
+.res{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}.res .tcol{order:2}.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+@media(max-width:820px){.res{grid-template-columns:1fr}.res .tcol{order:0;position:sticky;top:62px;z-index:5}.res .timer{padding:10px 12px}.res .timer .clock{font-size:48px}.res .timer .now{font-size:18px;min-height:0}.res .timer .nowv{min-height:0}.nowv .vid{min-height:32px;margin:2px 0}.res .timer .next{font-size:13px}.res .timer .bar{margin:6px 0}.ctl .btn{min-height:44px;padding:8px 14px}}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
 .st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .st b{display:block;font-family:"Barlow Condensed";font-size:clamp(26px,4vw,34px);line-height:1;color:var(--ol2)}
@@ -128,7 +154,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .steps .t{font-family:"Barlow Condensed";font-weight:700;font-size:20px;text-align:right;white-space:nowrap}
 .steps .k{font-size:12px;font-weight:700;color:var(--acc)}
 .steps .h{font-size:14px;color:var(--mut)}
-.timer{background:var(--ol);color:#f2ecd6;border-radius:16px;padding:18px;position:sticky;top:10px}
+.timer{background:var(--ol);color:#f2ecd6;border-radius:16px;padding:18px;position:sticky;top:130px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 @media(max-width:820px){.timer{position:static}}
 .clock{font-family:"Saira Stencil One";font-size:clamp(64px,14vw,104px);line-height:1;text-align:center;font-variant-numeric:tabular-nums}
 .now{text-align:center;font-family:"Barlow Condensed";font-size:24px;font-weight:700;min-height:1.2em}
@@ -142,27 +168,32 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .scroll{overflow-x:auto}#term table,#check table{width:100%;border-collapse:collapse;font-size:14px}#term th,#term td,#check th,#check td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}#check td:last-child{white-space:nowrap;font-weight:700}
 .warn{border-left:4px solid var(--acc);padding:8px 12px;background:var(--card);border-radius:6px;margin:8px 0}
 </style>
-<section class="band" id="out" hidden style="padding-top:0"><div class="wrap">
-<h2 style="font-size:32px">Twój plan</h2>
+<section class="band view" data-view="plan"><div class="wrap">
+<h2 style="font-size:30px" id="planH">Twój plan</h2>
 <div class="card" id="term" style="margin-bottom:16px"></div>
 <div class="stats" id="stats"></div>
 <div class="week" id="week"></div>
+<button type="button" class="btn" id="goTr" style="width:100%;margin-bottom:16px">Przejdź do dzisiejszego treningu</button>
+<div class="pgrid">
+<div class="card"><h3 style="font-size:22px">Czy plan spełnia zalecenia</h3><div id="check" class="scroll"></div></div>
+<div class="card"><h3 style="font-size:22px">Woda</h3><div id="water"></div></div>
+<div class="card"><h3 style="font-size:22px">Posiłki a trening</h3><div id="meals"></div></div>
+<div class="card"><h3 style="font-size:22px">Progresja</h3><div id="progr"></div></div>
+</div>
+</div></section>
+<section class="band view" data-view="trening"><div class="wrap">
 <div class="tabs" id="tabs" role="tablist"></div>
 <div class="res">
-<div><p class="mut" id="sumary" style="margin-top:0"></p><p class="mut" style="margin-top:-6px">„Zobacz jak” otwiera filmy instruktażowe na YouTube. Wybieraj kanały trenerów i fizjoterapeutów.</p><ol class="steps" id="steps"></ol></div>
-<div><div class="timer">
+<div class="tcol"><div class="timer">
 <div class="now" id="now">Gotowy?</div>
 <div class="nowv" id="nowv"></div>
 <div class="clock" id="clock">00:00</div>
 <div class="next" id="next"></div>
 <div class="bar"><i id="prog"></i></div>
 <div class="ctl"><button class="btn" id="start" type="button">Start</button><button class="btn sec" id="skip" type="button">Dalej</button><button class="btn sec" id="reset" type="button">Od nowa</button></div>
-</div>
-<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Czy plan spełnia zalecenia</h3><div id="check" class="scroll"></div></div>
-<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Woda</h3><div id="water"></div></div>
-<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Posiłki a trening</h3><div id="meals"></div></div>
-<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Progresja</h3><div id="progr"></div></div>
 </div></div>
+<div><p class="mut" id="sumary" style="margin-top:0"></p><p class="mut" style="margin-top:-6px">„Zobacz jak” otwiera filmy instruktażowe na YouTube. Wybieraj kanały trenerów i fizjoterapeutów.</p><ol class="steps" id="steps"></ol></div>
+</div>
 </div></section>
 
 <style>.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.crit .card h3{font-size:19px;color:var(--ol2)}.crit p{margin:0;font-size:15px}</style>
@@ -181,7 +212,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .w7{display:grid;grid-template-columns:4.5em 1fr 5.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.w7 .kbar{margin:0;height:10px}.w7 span:last-child{text-align:right;white-space:nowrap}
 .hid{display:none!important}
 </style>
-<section class="band" id="food" style="border-top:1px solid var(--line)"><div class="wrap">
+<section class="band view" id="food" data-view="jedzenie"><div class="wrap">
 <h2 style="font-size:32px">Kalorie i jedzenie</h2>
 <div class="fhead"><button type="button" class="tab" id="dPrev" aria-label="Poprzedni dzień">◀</button><b id="dLbl"></b><button type="button" class="tab" id="dNext" aria-label="Następny dzień">▶</button><button type="button" class="tab" id="dToday">Dziś</button></div>
 <div class="fgrid">
@@ -219,7 +250,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <p class="mut" id="fStore" style="margin-top:10px"></p>
 </div></section>
 
-<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+<section class="band view" data-view="dane" style="border-top:1px solid var(--line)"><div class="wrap">
 <h2 style="font-size:30px">Co biorą pod uwagę dobre plany treningowe</h2>
 <div class="crit">
 <div class="card"><h3>Poziom wyjściowy</h3><p>Test na start (pompki, deska, podciąganie) decyduje o wersji ćwiczeń i stosunku pracy do odpoczynku. Powtarzaj go co 4 tygodnie.</p></div>
@@ -256,11 +287,21 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 const $=id=>document.getElementById(id);
 const F=['sex','age','h','w','pu','pl','pull','bar','job','phy','waist','sd','td','T','days','m1','m2','m3','tt','seas','kn','lb','sh'];
 const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:e.value};
-try{const s=JSON.parse(localStorage.getItem('kw15v3')||'null');if(s)F.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}
+const DEF={};F.forEach(k=>DEF[k]=val(k));
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let US=jget('kd-users')||{list:[],active:null};
+if(!Array.isArray(US.list))US={list:[],active:null};
+const curU=()=>US.list.find(u=>u.id===US.active)||null;
+const formNow=()=>{const o={};F.forEach(k=>o[k]=val(k));return o};
+const saveForm=()=>{if(US.active)jset('kd-form-'+US.active,formNow())};
 
 const pad=n=>String(n).padStart(2,'0'),iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
-{const t=new Date();if(!$('sd').value)$('sd').value=iso(t);if(!$('td').value){const u=new Date(t);u.setDate(u.getDate()+84);$('td').value=iso(u)}}
-document.querySelectorAll('[name=phyR]').forEach(r=>{r.checked=r.value===$('phy').value;r.addEventListener('change',()=>{$('phy').value=r.value})});
+const dateDef=()=>{const t=new Date();if(!$('sd').value)$('sd').value=iso(t);if(!$('td').value){const u=new Date(t);u.setDate(u.getDate()+84);$('td').value=iso(u)}};
+const syncR=()=>document.querySelectorAll('[name=phyR]').forEach(r=>{r.checked=r.value===$('phy').value});
+document.querySelectorAll('[name=phyR]').forEach(r=>r.addEventListener('change',()=>{$('phy').value=r.value;saveForm()}));
+const applyForm=o=>{F.forEach(k=>{const e=$(k),v=(o&&k in o)?o[k]:DEF[k];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});dateDef();syncR()};
+dateDef();syncR();
 // biblioteka ćwiczeń: [nazwa, opis]
 const X={
  bend:['Skłon i sięganie (bend and reach)','Szeroki rozkrok, skłon z rękami między nogami, potem wyprost i wyciągnięcie rąk w górę.'],
@@ -317,7 +358,7 @@ const hm=m=>`${String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,'0')}:${St
 let P=null,day=0,steps=[],ix=0,left=0,iv=null,ac=null;
 
 function build(){
- const d={};F.forEach(k=>d[k]=val(k));try{localStorage.setItem('kw15v3',JSON.stringify(d))}catch(e){}
+ const d=formNow();
  const age=+d.age,h=+d.h/100,w=+d.w,T=+d.T,days=+d.days;
  const bmi=w/(h*h);
  // poziom z testu (normy orientacyjne, łagodniejsze dla kobiet i wieku)
@@ -493,7 +534,6 @@ function render(){
  if(P.tooHeavy)pr+='<li>Przy BMI powyżej 35 dodaj codzienny marsz 20–30 min i skonsultuj start z lekarzem.</li>';
  if(d.job==='phys'&&P.order.length>3)pr+='<li>Przy pracy fizycznej 4–5 sesji to dużo — obserwuj regenerację, w razie zmęczenia zejdź do 3.</li>';
  $('progr').innerHTML=pr+'</ul>';
- $('out').hidden=false;
 }
 
 function renderTerm(){
@@ -538,7 +578,8 @@ $('start').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioC
  if(iv){stop();$('start').textContent='Wznów';return}if(ix>=steps.length){ix=0;left=steps[0].s}iv=setInterval(tick,1000);$('start').textContent='Pauza';show()};
 $('skip').onclick=()=>{if(ix<steps.length-1){ix++;left=steps[ix].s;show()}};
 $('reset').onclick=()=>{stop();ix=0;left=steps[0]?steps[0].s:0;show()};
-$('f').addEventListener('submit',e=>{e.preventDefault();stop();day=0;build();try{fRender();w7Render()}catch(er){}$('out').scrollIntoView({behavior:'smooth'})});
+let svT=null;$('f').addEventListener('input',()=>{clearTimeout(svT);svT=setTimeout(saveForm,400)});$('f').addEventListener('change',saveForm);
+$('f').addEventListener('submit',e=>{e.preventDefault();stop();day=0;saveForm();build();const u=curU();if(u&&!u.built){u.built=true;jset('kd-users',US)}try{fRender();w7Render()}catch(er){}go('plan')});
 build();
 
 // ===== Kalorie i dziennik jedzenia =====
@@ -550,13 +591,20 @@ let fDay=iso(new Date()),fItems=[],DB=null,UID=null,SMP=null,phBlob=null,phRows=
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const tmo=(pr,ms)=>Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),ms))]);
+const fk=day=>'food-'+(US.active||'x')+'-'+day;
+const isFirst=()=>US.list.length&&US.list[0].id===US.active;
 async function loadDay(day){
- if(DB){try{const sn=await tmo(DB.collection('data/users/'+UID).doc('food-'+day).get(),10000);if(sn.exists)return(sn.data().items||[]).map(x=>({...x}));if(!(sn.metadata&&sn.metadata.fromCache))return lsGet('food-'+day)||[]}catch(e){}}
- return lsGet('food-'+day)||[];
+ const pid=US.active;
+ if(DB){try{const c=DB.collection('data/users/'+UID);let sn=await tmo(c.doc(fk(day)).get(),10000);
+  if(!sn.exists&&isFirst())sn=await tmo(c.doc('food-'+day).get(),10000);
+  if(pid!==US.active)return[];
+  if(sn.exists)return(sn.data().items||[]).map(x=>({...x}));
+  if(!(sn.metadata&&sn.metadata.fromCache))return lsGet(fk(day))||(isFirst()?lsGet('food-'+day):null)||[]}catch(e){}}
+ return lsGet(fk(day))||(isFirst()?lsGet('food-'+day):null)||[];
 }
 async function saveDay(day,items){
- lsSet('food-'+day,items);
- if(DB){try{await DB.collection('data/users/'+UID).doc('food-'+day).set({items,updated:Date.now()})}catch(e){$('fStore').textContent='Nie udało się zapisać na koncie — zapisano na tym telefonie.'}}
+ lsSet(fk(day),items);
+ if(DB){try{await DB.collection('data/users/'+UID).doc(fk(day)).set({items,updated:Date.now()})}catch(e){$('fStore').textContent='Nie udało się zapisać na koncie — zapisano na tym telefonie.'}}
 }
 const dParse=x=>{const[a,b,c]=x.split('-').map(Number);return new Date(a,b-1,c)};
 const shift=(x,n)=>{const t=dParse(x);t.setDate(t.getDate()+n);return iso(t)};
@@ -617,13 +665,75 @@ Odpowiedz wyłącznie JSON bez komentarzy: {"items":[{"name":"nazwa po polsku","
   phDraw();
  }catch(er){$('phSt').textContent=er&&er.code==='rate_limited'?'Za dużo zapytań — spróbuj za chwilę.':er&&er.code==='not_granted'?'Brak zgody na liczenie ze zdjęcia.':'Nie udało się policzyć. Spróbuj jeszcze raz albo dodaj ręcznie.'}
  busy=false;$('phGo').disabled=false};
-fLoad();w7Render();
 $('fStore').textContent='Dziennik zapisuje się na tym telefonie.';
 (async()=>{try{if(!window.claude||!claude.use)return;
  claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(!l||!l.images)return}catch(e){return}SMP=s;$('phBtn').classList.remove('hid');$('phNote').textContent='Zrób zdjęcie talerza — Claude rozpozna składniki i policzy kalorie. Możesz poprawić gramy przed dodaniem.'});
  const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);
- if(db&&us){const id=await us.id();if(id){DB=db;UID=id;$('fStore').textContent='Dziennik zapisuje się na Twoim koncie Claude — widać go na każdym urządzeniu.';fLoad();w7Render()}}
+ if(db&&us){const id=await us.id();if(id){DB=db;UID=id;$('fStore').textContent='Dziennik zapisuje się na Twoim koncie Claude — widać go na każdym urządzeniu.';if(US.active){fLoad();w7Render()}}}
 }catch(e){}})();
+
+// ===== Widoki (zakładki) =====
+const VIEWS=['plan','trening','jedzenie','dane'];
+function go(v,noHash){if(!VIEWS.includes(v))v='plan';
+ document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.dataset.view===v));
+ document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(!noHash&&location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}
+ window.scrollTo(0,0);
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+$('goTr').onclick=()=>{const dn=(new Date().getDay()+6)%7,j=P?P.slots.indexOf(dn):-1;if(j>=0){day=['A','B','C'].indexOf(P.order[j]);stop();render()}go('trening')};
+
+// ===== Użytkownicy =====
+function renderWho(){const u=curU();$('who').textContent=u?u.name:'Użytkownik';$('planH').textContent=u?'Plan: '+u.name:'Twój plan'}
+function closeOvl(){if(!US.list.length)return;$('ovl').classList.add('hid')}
+function setActive(id){
+ const u=US.list.find(x=>x.id===id);if(!u)return;
+ stop();US.active=id;jset('kd-users',US);
+ applyForm(jget('kd-form-'+id));day=0;build();
+ fDay=iso(new Date());fItems=[];fRender();fLoad();w7Render();renderWho();
+ go(u.built?(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan'):'dane');
+}
+function addUser(name){
+ name=name.trim().slice(0,30);if(!name)return false;
+ const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const first=!US.list.length,old=first?jget('kw15v3'):null;
+ US.list.push({id,name,built:!!old});
+ if(old)jset('kd-form-'+id,old);
+ US.active=id;jset('kd-users',US);setActive(id);return true;
+}
+function welcome(){
+ $('sheet').innerHTML=`<h2 id="ovlT" style="font-size:28px">Witaj w Kalistenice domowej</h2>
+ <p>Jak masz na imię? Aplikacja zapamięta Ciebie i Twoje dane w tym telefonie. Później możesz dodać kolejne osoby, np. z rodziny — każda ma swój plan i dziennik jedzenia.</p>
+ <form id="wF" class="addp" style="display:grid"><input id="wN" placeholder="Imię" autocomplete="given-name" maxlength="30" aria-label="Imię"><button class="btn" type="submit">Zaczynamy</button></form>`;
+ $('ovl').classList.remove('hid');
+ $('wF').onsubmit=e=>{e.preventDefault();if(addUser($('wN').value))$('ovl').classList.add('hid');else $('wN').focus()};
+ setTimeout(()=>$('wN').focus(),50);
+}
+function people(){
+ let pend=null;
+ const draw=()=>{
+  $('sheet').innerHTML=`<h2 id="ovlT" style="font-size:26px">Użytkownicy</h2>
+  <p class="mut" style="margin:0">Każda osoba ma własne dane, plan i dziennik jedzenia.</p>
+  <div class="pl">${US.list.map(u=>`<div class="pr"><button type="button" class="pb" data-id="${esc(u.id)}" aria-pressed="${u.id===US.active}">${esc(u.name)}${u.id===US.active?' · aktywny':''}</button>${US.list.length>1?`<button type="button" class="x${pend===u.id?' sure':''}" data-del="${esc(u.id)}">${pend===u.id?'Na pewno?':'Usuń'}</button>`:''}</div>`).join('')}</div>
+  <form id="aF" class="addp"><input id="aN" placeholder="Imię nowej osoby" maxlength="30" aria-label="Imię nowej osoby"><button class="btn sec" type="submit">Dodaj</button></form>
+  <button type="button" class="btn" id="oClose" style="width:100%;margin-top:14px">Zamknij</button>`;
+  $('sheet').querySelectorAll('.pb').forEach(b=>b.onclick=()=>{setActive(b.dataset.id);$('ovl').classList.add('hid')});
+  $('sheet').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;
+   if(pend!==id){pend=id;draw();return}
+   US.list=US.list.filter(u=>u.id!==id);try{localStorage.removeItem('kd-form-'+id);Object.keys(localStorage).filter(k=>k.startsWith('food-'+id+'-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+   if(US.active===id){US.active=US.list[0].id;jset('kd-users',US);setActive(US.active)}else jset('kd-users',US);
+   pend=null;draw()});
+  $('aF').onsubmit=e=>{e.preventDefault();if(addUser($('aN').value))$('ovl').classList.add('hid');else $('aN').focus()};
+  $('oClose').onclick=closeOvl;
+ };
+ draw();$('ovl').classList.remove('hid');
+}
+$('who').onclick=()=>{if(US.list.length)people();else welcome()};
+$('ovl').addEventListener('click',e=>{if(e.target===$('ovl'))closeOvl()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeOvl()});
+if(US.list.length){if(!curU())US.active=US.list[0].id;setActive(US.active)}else{go('dane',true);welcome()}
+renderWho();
 }
 </script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
