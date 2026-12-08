@@ -70,6 +70,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 <style>
 fieldset.wide{grid-column:1/-1}.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:600px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.pv svg{width:32px;height:64px}.pv{padding:8px 4px}.pv small{font-size:12px}}
 .pc{position:relative}.pc input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;left:50%;top:50%;margin:0;padding:0}.pv{display:grid;justify-items:center;text-align:center;gap:2px;padding:10px 6px;border:2px solid var(--line);border-radius:12px;cursor:pointer;min-height:44px;height:100%}.pv svg{width:46px;height:92px;fill:var(--ol2);color:var(--ol2)}.pv b{font-size:15px;line-height:1.2}.pv small{font-size:13px;color:var(--mut);line-height:1.3}.pc input:checked+.pv{border-color:var(--acc);background:var(--card);box-shadow:0 0 0 2px var(--acc)}.pc input:focus-visible+.pv{outline:3px solid var(--acc);outline-offset:2px}
+.twh{display:grid;gap:6px;justify-items:start;font-size:14px}.twh .mut{font-size:13px;line-height:1.35}
 .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
 fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;display:grid;gap:10px;background:var(--card)}
@@ -94,6 +95,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <div class="row3"><label>Obwód pasa (cm)<input id="waist" type="number" min="50" max="180" value="98"></label>
 <label>Start planu<input id="sd" type="date"></label>
 <label>Cel osiągnąć do<input id="td" type="date"></label></div>
+<div style="display:grid;gap:6px"><label>Waga, jaką chcesz osiągnąć (kg)<input id="tw" type="number" min="35" max="200" step="0.5" placeholder="puste = podpowiedź" inputmode="decimal"></label>
+<div class="twh"><span id="twHint" class="mut"></span><button type="button" class="btn sec" id="twUse" style="min-height:40px;padding:6px 12px">Użyj podpowiedzi</button></div></div>
 <p class="mut" style="margin:0">Pas mierz na wysokości górnej krawędzi kości biodrowej, na wydechu. Z niego aplikacja szacuje obecny poziom tłuszczu.</p>
 </fieldset>
 <fieldset><legend>Ciało</legend>
@@ -213,6 +216,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .fi small{color:var(--mut)}.fi b{white-space:nowrap}.del{min-height:44px;border:0;background:transparent;color:var(--mut);font-size:20px;cursor:pointer}
 .w7{display:grid;grid-template-columns:4.5em 1fr 5.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.w7 .kbar{margin:0;height:10px}.w7 span:last-child{text-align:right;white-space:nowrap}
 .hid{display:none!important}
+.wcard{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;margin-top:16px}#glass{width:110px;height:154px;color:var(--ink)}.wctl{grid-column:1/-1}.wctl .fbtns .btn{flex:1}.wnum{white-space:nowrap;font-family:"Barlow Condensed";font-size:28px;font-weight:700;color:#4fa3c7;line-height:1.1}
+@media(max-width:400px){.wcard{grid-template-columns:80px minmax(0,1fr);gap:12px}#glass{width:80px;height:112px}.wcard .fbtns .btn{padding:8px 10px;font-size:15px}}
 </style>
 <section class="band view" id="food" data-view="jedzenie"><div class="wrap">
 <h2 style="font-size:32px">Kalorie i jedzenie</h2>
@@ -231,7 +236,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <label class="btn hid" id="phBtn" for="phIn">Zdjęcie posiłku</label><input type="file" id="phIn" accept="image/*" capture="environment" class="hid">
 <button type="button" class="btn sec" id="manBtn">Dodaj ręcznie</button>
 </div>
-<p class="mut" id="phNote" style="margin:0 0 8px">Liczenie ze zdjęcia działa w wersji w aplikacji Claude. Tutaj dodajesz posiłki ręcznie.</p>
+<p class="mut" id="phNote" style="margin:0 0 8px">Liczenie ze zdjęcia działa w aplikacji Claude. Tutaj możesz dodawać posiłki ręcznie.</p>
 <div id="phBox" class="hid">
 <img id="phImg" alt="Zdjęcie posiłku">
 <label>Dopisek (opcjonalnie)<input id="phTxt" placeholder="np. duża porcja, smażone na oleju, bez sosu"></label>
@@ -239,12 +244,24 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <p id="phSt" class="mut" style="margin:4px 0"></p>
 <div id="phRes"></div>
 </div>
+<details id="keyBox" class="hid" style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Ustawienia: liczenie ze zdjęcia (klucz API)</summary>
+<p class="mut" style="font-size:14px">Klucz założysz na console.anthropic.com (osobno płatne, ok. kilka groszy za zdjęcie). Zapisuje się tylko w tym telefonie i jest wysyłany wyłącznie do Anthropic. Nie udostępniaj go nikomu.</p>
+<div class="addp"><input id="keyIn" type="password" placeholder="sk-ant-..." autocomplete="off" aria-label="Klucz API"><button type="button" class="btn sec" id="keySave">Zapisz</button></div>
+<p class="mut" style="margin:6px 0 0"><span id="keyState"></span> <button type="button" class="tab" id="keyDel" style="min-height:36px;padding:4px 10px">Usuń klucz</button></p>
+</details>
 <div id="manBox" class="hid">
 <label>Co zjadłeś<input id="mName" placeholder="np. jajecznica z 3 jaj"></label>
 <div class="row3" style="margin-top:6px"><label>Kalorie (kcal)<input id="mK" type="number" min="0" max="5000" inputmode="numeric"></label><label>Białko (g)<input id="mP" type="number" min="0" max="300" inputmode="numeric"></label><label>Posiłek<select id="mMeal"></select></label></div>
 <div class="fbtns" style="margin-top:8px"><button type="button" class="btn" id="mAdd">Dodaj</button></div>
 </div>
 </div>
+</div>
+<div class="card wcard">
+<svg id="glass" viewBox="0 0 140 196" role="img" aria-label="Szklanka z wodą"></svg>
+<div class="wtx"><h3 style="font-size:24px;margin:0">Woda</h3><div class="wnum" id="wNum"></div><div class="mut" id="wLeft"></div></div>
+<div class="wctl"><div class="fbtns" style="margin:0 0 8px"><button type="button" class="btn sec" data-ml="250">+ szklanka 250</button><button type="button" class="btn sec" data-ml="500">+ butelka 500</button></div>
+<div class="addp"><input id="wMl" type="number" min="1" max="3000" placeholder="Ile ml?" inputmode="numeric" aria-label="Ilość wody w ml"><button type="button" class="btn" id="wAdd">Dodaj</button></div>
+<button type="button" class="tab" id="wUndo" style="margin-top:8px">Cofnij ostatnie</button></div>
 </div>
 <div class="mg" id="fList"></div>
 <h3 style="font-size:24px;margin-top:20px">Ostatnie 7 dni</h3>
@@ -287,7 +304,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <script>
 {
 const $=id=>document.getElementById(id);
-const F=['sex','age','h','w','pu','pl','pull','bar','job','phy','waist','sd','td','T','days','m1','m2','m3','tt','seas','kn','lb','sh'];
+const F=['sex','age','h','w','pu','pl','pull','bar','job','phy','waist','sd','td','tw','T','days','m1','m2','m3','tt','seas','kn','lb','sh'];
 const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:e.value};
 const DEF={};F.forEach(k=>DEF[k]=val(k));
 const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
@@ -302,7 +319,16 @@ const pad=n=>String(n).padStart(2,'0'),iso=t=>`${t.getFullYear()}-${pad(t.getMon
 const dateDef=()=>{const t=new Date();if(!$('sd').value)$('sd').value=iso(t);if(!$('td').value){const u=new Date(t);u.setDate(u.getDate()+84);$('td').value=iso(u)}};
 const syncR=()=>document.querySelectorAll('[name=phyR]').forEach(r=>{r.checked=r.value===$('phy').value});
 document.querySelectorAll('[name=phyR]').forEach(r=>r.addEventListener('change',()=>{$('phy').value=r.value;saveForm()}));
-const applyForm=o=>{F.forEach(k=>{const e=$(k),v=(o&&k in o)?o[k]:DEF[k];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});dateDef();syncR()};
+function twHint(){try{const h=(+$('h').value)/100,w=+$('w').value,sx=$('sex').value==='k'?1:0,wa=Math.max(50,+$('waist').value);
+ const PHB={zdr:[19,27],zol:[15.5,22.5],atl:[13.5,20.5],rze:[11,17]}[$('phy').value]||[15.5,22.5];
+ const bf=Math.max(6,Math.min(55,64-20*(+$('h').value)/wa+12*sx)),lean=w*(1-bf/100),t=Math.round(lean/(1-PHB[sx]/100)*2)/2;
+ const lo=Math.round(18.5*h*h*2)/2,hi=Math.round(24.9*h*h*2)/2;
+ $('twHint').textContent=`Podpowiedź dla wybranej sylwetki: ok. ${String(Math.max(t,lo)).replace('.',',')} kg (bez przyrostu mięśni). Zdrowe BMI dla Twojego wzrostu: ${String(lo).replace('.',',')}–${String(hi).replace('.',',')} kg.`;
+ $('twUse').dataset.v=Math.max(t,lo);}catch(e){}}
+twHint();
+$('twUse').onclick=()=>{$('tw').value=$('twUse').dataset.v||'';saveForm()};
+['h','w','sex','waist'].forEach(id=>$(id).addEventListener('input',twHint));document.querySelectorAll('[name=phyR]').forEach(r=>r.addEventListener('change',twHint));
+const applyForm=o=>{F.forEach(k=>{const e=$(k),v=(o&&k in o)?o[k]:DEF[k];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});dateDef();syncR();twHint()};
 dateDef();syncR();
 // biblioteka ćwiczeń: [nazwa, opis]
 const X={
@@ -388,7 +414,11 @@ function build(){
  const lean=w*(1-bf/100);
  const fatNeed=bf>bfT+1;
  const leanG=Math.min(ph.cap,leanRate*totW*(fatNeed?0.5:1));
- const tW=(lean+leanG)/(1-bfT/100), dW=w-tW;
+ const hM=(+d.h)/100, bmiLo=Math.round(18.5*hM*hM*2)/2, bmiHi=Math.round(24.9*hM*hM*2)/2;
+ const sugW=Math.round((lean+leanG)/(1-bfT/100)*2)/2;
+ let twIn=+d.tw||0, twNote='';
+ if(twIn&&twIn<bmiLo){twNote=`Wpisana waga ${twIn} kg jest poniżej zdrowego zakresu dla Twojego wzrostu (BMI 18,5 = ${bmiLo} kg) — plan liczy do ${bmiLo} kg.`;twIn=bmiLo}
+ const tW=twIn||sugW, dW=w-tW, own=!!twIn;
  let wMin,wComf,need=0;
  if(dW>0.5){need=dW/totW;wMin=Math.ceil(dW/1);wComf=Math.ceil(dW/0.5)}
  else{wMin=wComf=ph.cap?Math.ceil(ph.cap/leanRate):0}
@@ -462,7 +492,7 @@ function build(){
   const pc=Math.floor(cd*60/rec.length);rec.forEach(e=>st.push({k:'Wyciszenie',e,s:pc}));
   return{n:S.n,st,R,W,Rr};
  };
- P={d,G,gn,why,days,bmr:Math.round(bmr),tdee,def,kcal,prot,floorHit,ph,bf,bfT,tW,dW,totW,curW,press,phase,pi,wMin,wComf,sd,td,need,leanG,walkT,sx,age,bmi,lvl,L,work,rest,T,order,slots,sess:{A:mk('A'),B:mk('B'),C:mk('C')},lowImp,tooHeavy,w};
+ P={d,G,gn,why,days,sugW,bmiLo,bmiHi,own,twNote,bmr:Math.round(bmr),tdee,def,kcal,prot,floorHit,ph,bf,bfT,tW,dW,totW,curW,press,phase,pi,wMin,wComf,sd,td,need,leanG,walkT,sx,age,bmi,lvl,L,work,rest,T,order,slots,sess:{A:mk('A'),B:mk('B'),C:mk('C')},lowImp,tooHeavy,w};
  render();
 }
 
@@ -472,7 +502,7 @@ function render(){
  renderTerm();
  // woda
  let base=w*30,tr=Math.round(w*15*T/60),jb={phys:800,stand:300,mix:400}[d.job]||0,se=d.seas==='1'?500:0;
- const tot=Math.round((base+tr+jb+se)/50)*50;
+ const tot=Math.round((base+tr+jb+se)/50)*50;P.wTrain=tot;P.wRest=Math.round((tot-tr)/50)*50;
  $('stats').innerHTML=[[L,'poziom wg testu'],[bmi.toFixed(1),'BMI · '+bc],[`${P.sess.A.W}/${P.sess.A.Rr} s`,'siła: praca / przejście'],[(tot/1000).toFixed(1)+' l','woda w dzień treningowy'],[P.kcal+' kcal','jedzenie na dzień']].map(x=>`<div class="st"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  const dn=['Pn','Wt','Śr','Cz','Pt','So','Nd'];
  $('week').innerHTML=dn.map((n,i)=>{const j=slots.indexOf(i);return`<div class="wd ${j>=0?'on':''}"><b>${n}</b>${j>=0?order[j]:'—'}</div>`}).join('');
@@ -558,7 +588,7 @@ function renderTerm(){
  <p style="margin:0">Tydzień <b>${q.curW}</b> z <b>${q.totW}</b> · faza: <b>${q.phase}</b></p>
  <div class="phb">${segs.map(x=>`<i style="width:${100*x[0]/q.totW}%;background:${x[1]}" title="${x[2]}"></i>`).join('')}<span class="mk" style="left:calc(${100*(q.curW-0.5)/q.totW}% - 1px)"></span></div>
  <p class="mut" style="margin:0 0 8px">${segs.map(x=>`${x[2]} ${x[0]} tydz.`).join(' · ')}</p>
- <p style="margin:0 0 6px">Teraz ok. <b>${q.bf.toFixed(0)}%</b> tłuszczu → cel ok. <b>${String(q.bfT).replace('.',',')}%</b>. Waga docelowa ok. <b>${q.tW.toFixed(1).replace('.',',')} kg</b> (${q.dW>0?'−':'+'}${Math.abs(q.dW).toFixed(1).replace('.',',')} kg${q.leanG>=0.3?`, w tym ok. +${q.leanG.toFixed(1).replace('.',',')} kg mięśni`:''}).</p>
+ <p style="margin:0 0 6px">Teraz ok. <b>${q.bf.toFixed(0)}%</b> tłuszczu → cel ok. <b>${String(q.bfT).replace('.',',')}%</b>. Waga docelowa <b>${q.tW.toFixed(1).replace('.',',')} kg</b> ${q.own?'(Twój wybór)':'(podpowiedź dla sylwetki)'} — ${q.dW>0?'−':'+'}${Math.abs(q.dW).toFixed(1).replace('.',',')} kg od teraz. ${q.own?`Dla tej sylwetki aplikacja podpowiada ok. ${String(q.sugW).replace('.',',')} kg.`:''} Zdrowe BMI: ${String(q.bmiLo).replace('.',',')}–${String(q.bmiHi).replace('.',',')} kg.</p>${q.twNote?`<p class="bad">${q.twNote}</p>`:''}
  ${st}
  <div class="scroll"><table class="cp"><thead><tr><th>Punkt kontrolny</th><th>Waga ok.</th><th>Pas ok.</th></tr></thead><tbody>${rows}</tbody></table></div>
  <p class="mut" style="margin:6px 0 0">Tłuszcz liczony wzorem RFM z obwodu pasa — to szacunek, nie pomiar. Ważniejszy jest trend: co 4 tygodnie zmierz pas i wagę, wpisz nowe wartości i ułóż plan od nowa.</p>`;
@@ -589,24 +619,26 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const MEALS=['Śniadanie','Obiad','Kolacja','Przekąska'];
 $('mMeal').innerHTML=MEALS.map(m=>`<option>${m}</option>`).join('');
 const mealNow=()=>{const h=new Date().getHours();return h<11?'Śniadanie':h<16?'Obiad':h<21?'Kolacja':'Przekąska'};
-let fDay=iso(new Date()),fItems=[],DB=null,UID=null,SMP=null,phBlob=null,phRows=[],busy=false;
+let fDay=iso(new Date()),fItems=[],fWater=[],DB=null,UID=null,SMP=null,phBlob=null,phRows=[],busy=false;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const tmo=(pr,ms)=>Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),ms))]);
 const fk=day=>'food-'+(US.active||'x')+'-'+day;
 const isFirst=()=>US.list.length&&US.list[0].id===US.active;
-async function loadDay(day){
- const pid=US.active;
+const norm=v=>Array.isArray(v)?{items:v,water:[]}:(v&&typeof v==='object')?{items:Array.isArray(v.items)?v.items:[],water:Array.isArray(v.water)?v.water:[]}:null;
+async function loadRec(day){
+ const pid=US.active,ls=()=>norm(lsGet(fk(day)))||(isFirst()?norm(lsGet('food-'+day)):null)||{items:[],water:[]};
  if(DB){try{const c=DB.collection('data/users/'+UID);let sn=await tmo(c.doc(fk(day)).get(),10000);
   if(!sn.exists&&isFirst())sn=await tmo(c.doc('food-'+day).get(),10000);
-  if(pid!==US.active)return[];
-  if(sn.exists)return(sn.data().items||[]).map(x=>({...x}));
-  if(!(sn.metadata&&sn.metadata.fromCache))return lsGet(fk(day))||(isFirst()?lsGet('food-'+day):null)||[]}catch(e){}}
- return lsGet(fk(day))||(isFirst()?lsGet('food-'+day):null)||[];
+  if(pid!==US.active)return{items:[],water:[]};
+  if(sn.exists){const r=norm(sn.data());return{items:r.items.map(x=>({...x})),water:r.water.slice()}}
+  if(!(sn.metadata&&sn.metadata.fromCache))return ls()}catch(e){}}
+ return ls();
 }
-async function saveDay(day,items){
- lsSet(fk(day),items);
- if(DB){try{await DB.collection('data/users/'+UID).doc(fk(day)).set({items,updated:Date.now()})}catch(e){$('fStore').textContent='Nie udało się zapisać na koncie — zapisano na tym telefonie.'}}
+async function loadDay(day){return(await loadRec(day)).items}
+async function saveDay(day){
+ const rec={items:fItems,water:fWater};lsSet(fk(day),rec);
+ if(DB){try{await DB.collection('data/users/'+UID).doc(fk(day)).set({...rec,updated:Date.now()})}catch(e){$('fStore').textContent='Nie udało się zapisać na koncie — zapisano na tym telefonie.'}}
 }
 const dParse=x=>{const[a,b,c]=x.split('-').map(Number);return new Date(a,b-1,c)};
 const shift=(x,n)=>{const t=dParse(x);t.setDate(t.getDate()+n);return iso(t)};
@@ -621,15 +653,29 @@ function fRender(){
  if(P)$('kInfo').innerHTML=`Cel = podstawowa przemiana ${P.bmr} kcal (wzór Mifflin-St Jeor) × aktywność w pracy + trening ≈ ${P.tdee} kcal${P.def>0?`, minus ${P.def} kcal na chudnięcie`:P.def<0?`, plus ${-P.def} kcal na budowę mięśni`:''}.${P.floorHit?' Cel podniesiony do bezpiecznego minimum — nie schodź niżej.':''} Zmienia się razem z planem (waga, praca, termin).`;
  const by=MEALS.map(m=>[m,fItems.filter(x=>x.meal===m)]).filter(x=>x[1].length);
  $('fList').innerHTML=by.length?by.map(([m,it])=>`<h4>${m} · ${Math.round(it.reduce((a,b)=>a+(+b.kcal||0),0))} kcal</h4>`+it.map(x=>`<div class="fi"><div><span>${esc(x.name)}</span><br><small>${x.grams?esc(Math.round(x.grams))+' g · ':''}${x.protein?esc(Math.round(x.protein))+' g białka':''}${x.src==='foto'?' · ze zdjęcia':''}</small></div><b>${esc(Math.round(x.kcal))} kcal</b><button type="button" class="del" data-id="${esc(x.id)}" aria-label="Usuń">✕</button></div>`).join('')).join(''):'<p class="mut">Nic jeszcze nie dodano tego dnia.</p>';
- $('fList').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{fItems=fItems.filter(x=>x.id!==b.dataset.id);fRender();await saveDay(fDay,fItems);w7Render()});
+ wRender();
+ $('fList').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{fItems=fItems.filter(x=>x.id!==b.dataset.id);fRender();await saveDay(fDay);w7Render()});
 }
-async function fLoad(){const d0=fDay;const it=await loadDay(d0);if(d0!==fDay)return;fItems=it;fRender()}
+async function fLoad(){const d0=fDay;const r=await loadRec(d0);if(d0!==fDay)return;fItems=r.items;fWater=r.water;fRender()}
 async function w7Render(){
  const tg=P?P.kcal:2000,rows=[];
  for(let i=6;i>=0;i--){const dd=shift(iso(new Date()),-i);const it=dd===fDay?fItems:await loadDay(dd);rows.push([dd,it.reduce((a,b)=>a+(+b.kcal||0),0)])}
  $('w7').innerHTML=rows.map(([dd,k])=>`<div class="w7"><span>${dParse(dd).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric'})}</span><div class="kbar"><i class="${k>tg?'over':''}" style="width:${Math.min(100,100*k/tg)}%"></i></div><span>${k?Math.round(k)+' kcal':'—'}</span></div>`).join('');
 }
-async function addItems(arr){fItems=fItems.concat(arr);fRender();await saveDay(fDay,fItems);w7Render()}
+function wTarget(){if(!P)return 2000;const dn=(dParse(fDay).getDay()+6)%7;return P.slots.includes(dn)?(P.wTrain||2500):(P.wRest||2000)}
+function wRender(){
+ const t=wTarget(),drank=fWater.reduce((a,b)=>a+(+b||0),0),pc=Math.max(0,Math.min(1,drank/t));
+ const H=150,top=26,bot=176,y=bot-(bot-top)*pc;
+ $('glass').innerHTML=`<defs><clipPath id="gc"><path d="M22 20 L118 20 L106 178 Q105 186 97 186 L43 186 Q35 186 34 178 Z"/></clipPath></defs>
+ <g clip-path="url(#gc)"><rect x="0" y="${y}" width="140" height="200" fill="#4fa3c7"/><path d="M0 ${y} Q35 ${y-6} 70 ${y} T140 ${y} V${y+8} H0Z" fill="#7cc3e0"/></g>
+ <path d="M22 20 L118 20 L106 178 Q105 186 97 186 L43 186 Q35 186 34 178 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M32 40 L40 160" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>`;
+ $('wNum').textContent=drank+' / '+t+' ml';
+ $('wLeft').textContent=drank>=t?'Cel na dziś osiągnięty':'Zostało '+(t-drank)+' ml (ok. '+Math.ceil((t-drank)/250)+' szklanek)';
+ $('wUndo').disabled=!fWater.length;
+}
+async function addWater(ml){ml=Math.round(+ml);if(!(ml>0&&ml<=3000))return;fWater=fWater.concat([ml]);wRender();await saveDay(fDay)}
+async function addItems(arr){fItems=fItems.concat(arr);fRender();await saveDay(fDay);w7Render()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 $('dPrev').onclick=()=>{fDay=shift(fDay,-1);fLoad()};
 $('dNext').onclick=()=>{fDay=shift(fDay,1);fLoad()};
@@ -655,21 +701,43 @@ function phDraw(note){
  $('phRes').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{phRows.splice(+b.dataset.r,1);phDraw()});
  const a=$('phAdd');if(a)a.onclick=async()=>{const m=$('phMeal').value;await addItems(phRows.filter(r=>r.kcal>0).map(r=>({id:uid(),name:String(r.name).slice(0,80),grams:Math.round(r.grams)||0,kcal:Math.round(r.kcal),protein:Math.round(r.protein)||0,meal:m,src:'foto',t:Date.now()})));phRows=[];phBlob=null;$('phBox').classList.add('hid')};
 }
-$('phGo').onclick=async()=>{if(!SMP||!phBlob||busy)return;busy=true;$('phGo').disabled=true;$('phSt').textContent='Liczę… to potrwa kilkanaście sekund.';
+document.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>addWater(b.dataset.ml));
+$('wAdd').onclick=()=>{addWater($('wMl').value);$('wMl').value=''};
+$('wMl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('wAdd').click()}});
+$('wUndo').onclick=async()=>{if(!fWater.length)return;fWater=fWater.slice(0,-1);wRender();await saveDay(fDay)};
+// --- liczenie ze zdjęcia: Claude w aplikacji Claude albo własny klucz API ---
+const apiKey=()=>{try{return localStorage.getItem('kd-apikey')||''}catch(e){return''}};
+const canPhoto=()=>!!SMP||!!apiKey();
+function photoUI(){const on=canPhoto();$('phBtn').classList.toggle('hid',!on);
+ $('phNote').textContent=SMP?'Zrób zdjęcie talerza — Claude rozpozna składniki i policzy kalorie. Możesz poprawić gramy przed dodaniem.':apiKey()?'Zrób zdjęcie talerza — Claude (Twój klucz API) policzy kalorie. Możesz poprawić gramy przed dodaniem.':'Żeby liczyć kalorie ze zdjęcia w tej wersji, dodaj klucz API Anthropic w ustawieniach poniżej. Ręczne wpisywanie działa zawsze.';
+ $('keyBox').classList.toggle('hid',!!SMP);$('keyState').textContent=apiKey()?'Klucz zapisany w tym telefonie.':'Brak klucza.';}
+const b64=blob=>new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=er;r.readAsDataURL(blob)});
+async function analyze(prompt,blob){
+ if(SMP)return SMP.json(prompt,{images:[blob],modelTier:'default'});
+ const k=apiKey();if(!k)throw{code:'nokey'};
+ const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':k,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:blob.type||'image/jpeg',data:await b64(blob)}},{type:'text',text:prompt}]}]})});
+ if(res.status===401)throw{code:'badkey'};if(res.status===429)throw{code:'rate_limited'};if(!res.ok)throw{code:'http'};
+ const j=await res.json();const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);if(!m)throw{code:'parse'};return JSON.parse(m[0]);
+}
+$('keySave').onclick=()=>{const v=$('keyIn').value.trim();try{if(v)localStorage.setItem('kd-apikey',v);else localStorage.removeItem('kd-apikey')}catch(e){}$('keyIn').value='';photoUI()};
+$('keyDel').onclick=()=>{try{localStorage.removeItem('kd-apikey')}catch(e){}photoUI()};
+photoUI();
+$('phGo').onclick=async()=>{if(!canPhoto()||!phBlob||busy)return;busy=true;$('phGo').disabled=true;$('phSt').textContent='Liczę… to potrwa kilkanaście sekund.';
  const note=$('phTxt').value.trim().slice(0,200);
  const prompt=`Jesteś doświadczonym dietetykiem. Na zdjęciu jest posiłek do dziennika kalorii.${note?' Dopisek użytkownika: '+note:''}
 Rozpoznaj każdy składnik osobno. Oszacuj gramaturę po wielkości talerza, sztućców i porcji. Kalorie i białko licz z typowych wartości z tabel odżywczych (kcal i białko na 100 g) dla tego produktu w tej formie (np. smażone, gotowane). Nie pomijaj tłuszczu do smażenia, sosów i dodatków, jeśli prawdopodobnie są.
 Odpowiedz wyłącznie JSON bez komentarzy: {"items":[{"name":"nazwa po polsku","grams":liczba,"kcal":liczba,"protein":liczba}],"uwagi":"1-2 zdania po polsku: czego nie widać pewnie","pewnosc":"wysoka|średnia|niska"}. Jeśli na zdjęciu nie ma jedzenia, zwróć {"items":[],"uwagi":"Nie widzę jedzenia na zdjęciu.","pewnosc":"niska"}.`;
- try{const r=await SMP.json(prompt,{images:[phBlob],modelTier:'default'});
+ try{const r=await analyze(prompt,phBlob);
   const it=Array.isArray(r&&r.items)?r.items:[];
   phRows=it.slice(0,15).map(x=>({name:String(x.name||'Składnik').slice(0,80),grams:Math.max(0,Math.min(3000,+x.grams||0)),kcal:Math.max(0,Math.min(5000,+x.kcal||0)),protein:Math.max(0,Math.min(300,+x.protein||0))}));
   $('phSt').textContent=(r&&r.uwagi?String(r.uwagi):'')+(r&&r.pewnosc?` Pewność: ${String(r.pewnosc)}.`:'')+' To szacunek — popraw gramy, jeśli wiesz lepiej.';
   phDraw();
- }catch(er){$('phSt').textContent=er&&er.code==='rate_limited'?'Za dużo zapytań — spróbuj za chwilę.':er&&er.code==='not_granted'?'Brak zgody na liczenie ze zdjęcia.':'Nie udało się policzyć. Spróbuj jeszcze raz albo dodaj ręcznie.'}
+ }catch(er){$('phSt').textContent=er&&er.code==='badkey'?'Klucz API jest nieprawidłowy — sprawdź go w ustawieniach.':er&&er.code==='rate_limited'?'Za dużo zapytań — spróbuj za chwilę.':er&&er.code==='not_granted'?'Brak zgody na liczenie ze zdjęcia.':'Nie udało się policzyć. Spróbuj jeszcze raz albo dodaj ręcznie.'}
  busy=false;$('phGo').disabled=false};
 $('fStore').textContent='Dziennik zapisuje się na tym telefonie.';
 (async()=>{try{if(!window.claude||!claude.use)return;
- claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(!l||!l.images)return}catch(e){return}SMP=s;$('phBtn').classList.remove('hid');$('phNote').textContent='Zrób zdjęcie talerza — Claude rozpozna składniki i policzy kalorie. Możesz poprawić gramy przed dodaniem.'});
+ claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(!l||!l.images)return}catch(e){return}SMP=s;photoUI()});
  const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);
  if(db&&us){const id=await us.id();if(id){DB=db;UID=id;$('fStore').textContent='Dziennik zapisuje się na Twoim koncie Claude — widać go na każdym urządzeniu.';if(US.active){fLoad();w7Render()}}}
 }catch(e){}})();
@@ -693,7 +761,7 @@ function setActive(id){
  const u=US.list.find(x=>x.id===id);if(!u)return;
  stop();US.active=id;jset('kd-users',US);
  applyForm(jget('kd-form-'+id));day=0;build();
- fDay=iso(new Date());fItems=[];fRender();fLoad();w7Render();renderWho();
+ fDay=iso(new Date());fItems=[];fWater=[];fRender();fLoad();w7Render();renderWho();
  go(u.built?(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan'):'dane');
 }
 function addUser(name){
